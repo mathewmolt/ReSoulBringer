@@ -7,7 +7,8 @@ rules, on a modern computer.
 **You need your own copy of the game.** This repository holds no levels, models, pictures, sounds, texts or
 programs of the original. The rebuild reads them from your installation (for example the Steam or GOG release) and
 converts what it needs on your own computer. This is an independent fan project, not affiliated with or endorsed by
-the owners of Soulbringer.
+the owners of Soulbringer IP. Our goal is that the game could be preserved and reach a potential new audience since the 
+original engine stopped working smoothly with more modern hardware.
 
 ## Status
 
