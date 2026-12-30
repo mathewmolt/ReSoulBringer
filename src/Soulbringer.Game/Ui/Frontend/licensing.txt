@@ -1,0 +1,33 @@
+# NF-034 The Credits -> Licensing page. WORK IN PROGRESS. Lines starting with "## " are headings, "# " comments;
+# other lines are text, wrapped to the page; a blank line ends a paragraph. Latin-1 only (the original fonts).
+## Licensing (work in progress)
+This page is not complete yet. The files LICENSE and NOTICE.md in the source repository are authoritative.
+
+## ReSoulBringer
+ReSoulBringer is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 3 of the License or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details. You should have received a copy of it with this program (LICENSE); if not, see https://www.gnu.org/licenses/.
+
+Additional permission (GPL-3 section 7): you may link or combine this program with MonoGame (Microsoft Public License) and with the .NET runtime and base class libraries, and distribute the result, without those components having to be licensed under the GPL. The rest of the combined work stays under GPL-3.
+
+## The original game
+ReSoulBringer contains no data from the original game (Soulbringer, 2000). To play you need a legally owned copy: the program reads, and converts on your own machine, the files of that installation. Converted assets are never distributed.
+
+Soulbringer was developed by Gremlin Interactive and published by Wanadoo / Infogrames. Soulbringer and all related names, logos and trademarks belong to their respective owners. This project is not affiliated with or endorsed by them.
+
+## Third-party components
+MonoGame.Framework.DesktopGL 3.8.5 - Microsoft Public License (Ms-PL). Copyright (c) the MonoGame Team.
+
+FontStashSharp.MonoGame 1.6.2 - zlib License. Copyright (c) the FontStashSharp team. With StbTrueTypeSharp and StbImageSharp (Unlicense), and Cyotek.Drawing.BitmapFont (MIT License, copyright (c) Cyotek Ltd.).
+
+NVorbis - MIT License. Copyright (c) Andrew Ward.
+
+Cinzel font (Copyright 2020 The Cinzel Project Authors) - SIL Open Font License 1.1, shipped with its OFL.txt.
+
+.NET runtime and base class libraries - MIT License. Copyright (c) .NET Foundation and Contributors.
+
+SDL 2 (downloads only) - zlib License. Copyright (c) Sam Lantinga.
+
+OpenAL Soft (downloads only) - GNU LGPL 2.0 or later, used as a separate library that you may replace.
+
+FFmpeg (optional, not shipped) - used when installed on the system to play the original intro movie; LGPL 2.1 or later / GPL depending on the build.

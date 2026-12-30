@@ -1,0 +1,19 @@
+# Builds everything and runs the tests at every push and pull request. The tests that need the original game's files
+# skip themselves here: those files are never uploaded.
+name: Build
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet build Soulbringer.sln
+      - run: dotnet test tests/Soulbringer.Tests --no-build

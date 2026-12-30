@@ -1,0 +1,36 @@
+# NF-034 The rebuild's credits roll (Credits -> Remake Credits). WORK IN PROGRESS: placeholder content.
+# One row per line, drawn in cred.fnt like the original roll (credit.dat):
+#   text            a centred row
+#   left | right    two columns, left one right-aligned, right one left-aligned
+#   (blank line)    an empty row
+# Lines starting with # are comments. Text must be Latin-1 (the original font's code page).
+RESOULBRINGER
+A C#/MonoGame rebuild of Soulbringer
+
+WORK IN PROGRESS
+These credits are placeholders
+
+Rebuild
+Contributors | To be filled in
+
+Research into the original
+Contributors | To be filled in
+
+Tools
+Engine | MonoGame
+Runtime | .NET
+Program study | Ghidra
+Audio and video | FFmpeg (optional)
+
+Thanks
+The original Soulbringer team
+Gremlin Interactive / Wanadoo
+Infogrames
+
+Soulbringer and all related trademarks
+belong to their respective owners
+
+This rebuild is free software
+under the GNU GPL version 3
+
+Thank you for playing

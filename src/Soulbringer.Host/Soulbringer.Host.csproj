@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Soulbringer.Platform.MonoGame\Soulbringer.Platform.MonoGame.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- a download for Windows opens without a console window (scripts/release.py) -->
+    <OutputType Condition="'$(RuntimeIdentifier)' == 'win-x64'">WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <!-- the same behaviour whatever language the computer is set to, and no ICU library needed on Linux -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+</Project>

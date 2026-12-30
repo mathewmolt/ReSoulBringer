@@ -1,0 +1,12 @@
+bin/
+obj/
+build/
+.vs/
+.idea/
+# Files of the original game, and anything converted from them, are never committed.
+assets/
+*.exe
+*.dll
+*.sav
+*.bik
+.public-export

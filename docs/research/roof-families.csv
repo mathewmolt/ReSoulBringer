@@ -1,0 +1,149 @@
+levels=58, placements=10205, roofs=83, supported=74, gaps>2=19, overlaps=29
+adtop,1,other elevated geometry
+altoppy,1,other elevated geometry
+apoth1,2,other elevated geometry
+apothr,1,roof
+aptop,2,other elevated geometry
+arcemed,16,other elevated geometry
+arch,58,other elevated geometry
+arch1,2,other elevated geometry
+arch2,10,other elevated geometry
+archred,1,other elevated geometry
+atop,4,other elevated geometry
+atop2,1,other elevated geometry
+atop3,2,other elevated geometry
+barch,1,other elevated geometry
+barnr1,2,roof
+barrel,6,other elevated geometry
+batm1,26,other elevated geometry
+batm2,10,other elevated geometry
+batm3,16,other elevated geometry
+batm4,32,other elevated geometry
+beam,5,other elevated geometry
+bend,7,other elevated geometry
+blodop,2,other elevated geometry
+bow,2,other elevated geometry
+bow1,2,other elevated geometry
+brail2,4,other elevated geometry
+bridge,2,other elevated geometry
+bridgecol,4,other elevated geometry
+casf,6,other elevated geometry
+caspike,29,other elevated geometry
+caswa2,4,other elevated geometry
+caswa4,2,other elevated geometry
+cavarch,1,other elevated geometry
+cellarc,5,other elevated geometry
+cellarc1,1,other elevated geometry
+celtop,1,other elevated geometry
+cent,2,other elevated geometry
+chantr,1,roof
+chantsine,1,other elevated geometry
+chim,5,other elevated geometry
+conotop,4,other elevated geometry
+contop,2,other elevated geometry
+darc2,6,other elevated geometry
+darc3,1,other elevated geometry
+doorarc,4,other elevated geometry
+doorarc1,2,other elevated geometry
+doort,3,other elevated geometry
+drail1,17,other elevated geometry
+drtop,10,other elevated geometry
+drtop2,1,other elevated geometry
+drtop3,1,other elevated geometry
+drtop4,1,other elevated geometry
+dtop,11,other elevated geometry
+ext1,2,other elevated geometry
+ext2,1,other elevated geometry
+extrance,1,other elevated geometry
+farmr3,2,roof
+fishr,1,roof
+ftop,2,other elevated geometry
+ftop2,5,other elevated geometry
+garc,19,other elevated geometry
+gettr,1,roof
+goth,2,other elevated geometry
+grarch,5,other elevated geometry
+gullr,2,roof
+hallr,1,roof
+hamrof,1,roof
+hole,2,other elevated geometry
+hull,14,other elevated geometry
+hull1,6,other elevated geometry
+hull2,6,other elevated geometry
+hull3,1,other elevated geometry
+hutr1,6,roof
+icearc,1,other elevated geometry
+int1,1,other elevated geometry
+int2,2,other elevated geometry
+jroof,4,roof
+jtop,4,other elevated geometry
+jtop2,3,other elevated geometry
+ktop,1,other elevated geometry
+lamp,85,other elevated geometry
+lever,1,other elevated geometry
+licharch,3,other elevated geometry
+manfen,24,other elevated geometry
+manroof,3,roof
+marc,40,other elevated geometry
+march1,18,other elevated geometry
+march2,4,other elevated geometry
+melb,2,other elevated geometry
+melf,2,other elevated geometry
+melisr,1,roof
+ment,1,other elevated geometry
+ment1,2,other elevated geometry
+miscr2,1,roof
+monarch2,3,other elevated geometry
+montop,1,other elevated geometry
+moonarch,1,other elevated geometry
+moonarch2,21,other elevated geometry
+nftop,2,roof
+nortop2,1,roof
+p2,11,other elevated geometry
+parc,3,other elevated geometry
+passe,1,other elevated geometry
+pfen,64,other elevated geometry
+pinac,4,other elevated geometry
+pinac1,27,other elevated geometry
+porarc,2,other elevated geometry
+portcul,3,other elevated geometry
+portcul1,2,other elevated geometry
+prisr,4,roof
+pubf,2,other elevated geometry
+pubi,4,other elevated geometry
+pubr,1,roof
+quadarch,2,other elevated geometry
+rail,455,other elevated geometry
+rail1,44,other elevated geometry
+rail2,119,other elevated geometry
+rbeam,5,other elevated geometry
+roof,9,roof
+roof1,4,roof
+roruin,2,roof
+roruin2,19,roof
+sbarn,1,roof
+sconce2,83,other elevated geometry
+sharch,4,other elevated geometry
+shield,1,other elevated geometry
+shield1,1,other elevated geometry
+shield2,4,other elevated geometry
+shtop,2,other elevated geometry
+signer,3,other elevated geometry
+skiffr,1,roof
+smithr,1,roof
+stake1,2,other elevated geometry
+stall,4,other elevated geometry
+stall1,7,other elevated geometry
+stall2,7,other elevated geometry
+stern,2,other elevated geometry
+stern1,2,other elevated geometry
+support,3,other elevated geometry
+tertop,2,other elevated geometry
+tertop2,1,other elevated geometry
+thardbove,2,other elevated geometry
+tower,14,other elevated geometry
+tower1,1,other elevated geometry
+towert,4,roof
+troof,2,roof
+well,2,other elevated geometry
+wmtop,2,roof

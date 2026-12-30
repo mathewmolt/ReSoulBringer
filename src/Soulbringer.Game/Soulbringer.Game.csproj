@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Soulbringer.Formats\Soulbringer.Formats.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- NF-034 the credits menu's data files (remake credits, licensing), next to the program in frontend/. -->
+    <None Include="Ui\Frontend\*.txt" CopyToOutputDirectory="PreserveNewest" Link="frontend\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+
+</Project>
