@@ -2,7 +2,8 @@
 """Builds the ready-made downloads: python3 scripts/release.py OUT [linux-x64|win-x64 ...]
 
 Each is one folder with the program, .NET included, so that a player needs nothing but the original game. Works on any
-system with the .NET SDK; the Windows one can be built on Linux. OUT gets the archives and SHA256SUMS.txt.
+system with the .NET SDK; the Windows one can be built on Linux. OUT gets the archives, SHA256SUMS.txt and
+release-notes.md, the instructions that the release's page starts with.
 """
 import hashlib
 import json
@@ -33,6 +34,18 @@ Saves and options are kept in {data}
 To convert the files again or choose another copy of the game, start the program with --setup
 {extra}
 The licences are in the folder licences. The source code is where you got this download.
+"""
+
+# the start of the release's page; GitHub keeps line breaks there, so one line for each paragraph
+NOTES = """## Which file do I need?
+
+{files}
+
+Download it under **Assets** below, unpack the whole folder anywhere and start `{name}`. The first time, it looks for your copy of the game, or asks for its folder, and converts the files once.
+
+**You need your own copy of the original Soulbringer**, for example from Steam or GOG. The downloads hold no files of the original game.
+
+The two "Source code" files are only for developers: there is no ready-made game in them.
 """
 
 
@@ -100,12 +113,14 @@ def main():
         return 2
     out = Path(sys.argv[1]).resolve()
     out.mkdir(parents=True, exist_ok=True)
-    sums = []
+    sums, files = [], []
     for system in sys.argv[2:] or SYSTEMS:
         archive = build(system, out)
         sums.append(f"{hashlib.sha256(archive.read_bytes()).hexdigest()}  {archive.name}")
+        files.append(f"- **{'Windows' if system.startswith('win') else 'Linux'}:** `{archive.name}`")
         print(f"{archive.name}: {archive.stat().st_size / 1e6:.0f} MB")
     (out / "SHA256SUMS.txt").write_text("\n".join(sums) + "\n")
+    (out / "release-notes.md").write_text(NOTES.format(name=NAME, files="\n".join(reversed(files))), encoding="utf-8")
     return 0
 
 

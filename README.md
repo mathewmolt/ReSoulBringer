@@ -76,8 +76,12 @@ About thirty, among them:
 ## Getting started
 
 1. Install your own copy of Soulbringer, for example from Steam or GOG.
-2. Download the file for your system from the [Releases](../../releases) page and unpack the whole folder anywhere:
-   `win-x64.zip` for Windows, `linux-x64.tar.gz` for Linux. Nothing else needs to be installed.
+2. Download the file for your system from the [Releases](../../releases) page, under *Assets*, and unpack the whole
+   folder anywhere. Nothing else needs to be installed.
+   - Windows: the file ending in `win-x64.zip`
+   - Linux: the file ending in `linux-x64.tar.gz`
+
+   Not the "Source code" files: those are for developers and hold no ready-made game.
 3. Start `ReSoulBringer`. The first time, it looks for your copy of the game, or asks you for its folder, and converts
    the files once. That takes about a minute and 2 GB of free space. After that it starts straight into the title menu.
 

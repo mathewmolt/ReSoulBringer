@@ -1,5 +1,6 @@
 # A tag such as v0.1.0 builds the downloads for Linux and Windows and puts them on the Releases page as a draft:
-# try them, write what is new, then publish the draft. The version itself is set in Directory.Build.props.
+# try them, write what is new below the instructions, then publish the draft. The version itself is set in
+# Directory.Build.props, the instructions in scripts/release.py.
 name: Release
 on:
   push:
@@ -17,6 +18,6 @@ jobs:
       - name: The tag and the version must agree
         run: grep -qF "<Version>${GITHUB_REF_NAME#v}</Version>" Directory.Build.props
       - run: python3 scripts/release.py build/release
-      - run: gh release create "$GITHUB_REF_NAME" --draft --title "ReSoulBringer ${GITHUB_REF_NAME#v}" --generate-notes build/release/*.tar.gz build/release/*.zip build/release/SHA256SUMS.txt
+      - run: gh release create "$GITHUB_REF_NAME" --draft --title "ReSoulBringer ${GITHUB_REF_NAME#v}" --notes-file build/release/release-notes.md --generate-notes build/release/*.tar.gz build/release/*.zip build/release/SHA256SUMS.txt
         env:
           GH_TOKEN: ${{ github.token }}
