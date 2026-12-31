@@ -1,4 +1,5 @@
-# NF-034 The rebuild's credits roll (Credits -> Remake Credits). WORK IN PROGRESS: placeholder content.
+# NF-034 The rebuild's credits roll (Credits -> Remake Credits). The quotes are the playtester's own,
+# from the dashboard's checklist and the messages written while playing; some are shortened, typing slips corrected.
 # One row per line, drawn in cred.fnt like the original roll (credit.dat):
 #   text            a centred row
 #   left | right    two columns, left one right-aligned, right one left-aligned
@@ -7,14 +8,104 @@
 RESOULBRINGER
 A C#/MonoGame rebuild of Soulbringer
 
-WORK IN PROGRESS
-These credits are placeholders
+With thanks to everyone who gave us
+trouble in two playthroughs
 
-Rebuild
-Contributors | To be filled in
+Allis Ham
+"Allis Ham is present both
+inside and outside Elric's place"
 
-Research into the original
-Contributors | To be filled in
+The first brigand
+"When I then loaded the game
+the first brigand was gone?"
+
+The spider in the cave
+"I managed to beat it with the help of
+eating apples and the bread"
+
+Ash
+"I'm really not sure where Ash is
+but he's not home"
+
+Andrus
+"Make the fix so that Andrus
+don't duplicate his rune"
+
+The slavers in the mine
+"The slavers in the mine are no joke"
+
+The guard in Ravenscar
+"There is a live guard
+that is trapped down the drain"
+
+Lord Crux's men
+"The guards 'run' away
+(more like just run around)"
+
+Lightstealer
+"I can't even hurt Lightstealer"
+
+Renya
+"Still looking for Renya"
+
+The soldiers of Thardolin
+"The dialogue comes first after 20s"
+
+The Sand Kraken
+"Even a dead one says
+0,0,0,0,0,... hits?"
+
+Kaldarath
+"I don't think he dropped the flute"
+
+The Chimera
+"Chimera is a tough nut"
+
+The townswoman at the docks
+"The leg gets thrown into the air
+and enlarged like 8x times(!)"
+
+Empress Cerebella
+"I'm not sure she was meant to be killed,
+it looked like an accident"
+
+Elric
+"Game froze for 25s -
+then Elric starts to talk"
+
+The rats of Madrigal
+"I think the rats get
+a bit stuck in each other"
+
+Will Farshore
+"I killed the rats and then Will wouldn't
+answer (but he looked 'alive')"
+
+Barthelago
+"Barthelago was lying down
+when the hex cut scene started"
+
+Laen Chant
+"Chant got stuck here -
+not sure what he's waiting for"
+
+Ashatar
+"Ice Queen took care of Ashatar
+after I defeated Gargomon (correct?)"
+
+Necromicron
+"Seems to get stuck in his statues"
+
+The Keeper of the Well
+"He didn't know that Skorn was dead -
+he just repeated his last lines"
+
+Skorn
+"Ok, Skorn was already dead
+there in the well"
+
+And the Soulbringer
+"I stand at the bottom of the sea now"
 
 Tools
 Engine | MonoGame

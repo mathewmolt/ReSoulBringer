@@ -10,7 +10,7 @@ namespace Soulbringer.Ui
     // 0x4285a0: credit.dat / credit.uni in cred.fnt over a black screen, any key or mouse button ends it, back to the
     // frontend; the menu music goes on). The rebuild puts a sub-menu in between, on the same fe art and its five
     // button slots: Opening Cinematic (the original's intro movie, data/intro.bik, played by the host), Original Credits (that
-    // roll), Remake Credits (the same roll over FrontendData's remake-credits.txt, WIP), Licensing (licensing.txt
+    // roll), Remake Credits (the same roll over FrontendData's remake-credits.txt), Licensing (licensing.txt
     // laid out on the spellbook's pages, SpellBookScreen's art, fonts and panel buttons, WIP) and Back. Messages use the title's confirmation panel (screens/confirm) with one button.
     public class CreditsMenu : MenuScreen
     {
@@ -48,7 +48,7 @@ namespace Soulbringer.Ui
         }
 
         public static readonly string[] Ids = { "cinematic", "original_credits", "remake_credits", "licensing", "back" };
-        public static readonly string[] Labels = { "Opening Cinematic", "Original Credits", "Remake Credits (WIP)", "Licensing (WIP)", "pan167" };
+        public static readonly string[] Labels = { "Opening Cinematic", "Original Credits", "Remake Credits", "Licensing (WIP)", "pan167" };
 
         public CreditsMenu()
         {

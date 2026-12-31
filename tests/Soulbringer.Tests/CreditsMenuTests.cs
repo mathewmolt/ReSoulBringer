@@ -207,7 +207,7 @@ namespace Soulbringer.Tests
             CreditsMenu c = OpenCredits(flow);
             flow.Update(Click(c.Find("remake_credits").Rect));
             Assert.Equal(CreditsMenu.Page.RemakeRoll, c.Shown);
-            Assert.Contains(c.Roll.CreditText.Table.Values, v => v.Contains("WORK IN PROGRESS"));
+            Assert.Contains(c.Roll.CreditText.Table.Values, v => v.StartsWith("With thanks to everyone"));
             flow.Update(Click(new UiRect(300, 200, 310, 210)));
             Assert.Equal(CreditsMenu.Page.Menu, c.Shown);
             flow.Update(Click(c.Find("licensing").Rect));
