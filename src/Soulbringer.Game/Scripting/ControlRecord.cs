@@ -62,6 +62,7 @@ namespace Soulbringer.Scripting
         // Lock (ai body +0x58 bit 0), CannotBeHit (ai body +0x30 bit 2): s_ai.sav in the original; MakeInvisible
         // (GameObj +0xa8 bit 1): s_main.sav in the original. Optional sixth column of the "pose" line.
         public const int Locked = 1, CannotBeHit = 2, Invisible = 4;
+        public const int Runs = 8;   // SetWalkType person run (ai actor +0x44): s_ai.sav in the original
         public int Flags;
     }
 

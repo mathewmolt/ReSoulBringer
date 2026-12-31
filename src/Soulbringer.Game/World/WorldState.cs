@@ -80,6 +80,9 @@ namespace Soulbringer.World
             ComboBook.Lists = Combos;
             return ComboBook;
         }
+        // The ground point last clicked for a combo's spell and whether there is one (0x36710d8 x, 0x36710da y, 0x36710dc
+        // flag: MISCSTART's first 6 bytes). Every later cursor row of a combo is cast there (combo-screen.md A5b).
+        public ushort ComboPointX, ComboPointY, ComboPointSet;
         // The object-effect queue (poison / regeneration ticks) as MISCSTART stores it: 0x24-byte records
         // (CombatSystem.ExportObjectEffects). Null: never synced, the save's queue is left as it is.
         public List<byte[]> ObjectEffectQueue;

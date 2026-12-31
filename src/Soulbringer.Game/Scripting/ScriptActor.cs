@@ -50,6 +50,10 @@ namespace Soulbringer.Scripting
         public int Teleports;                         // bumped on each MoveC_1tel teleport (the host refreshes the region)
         public string LeaveTo;                        // MoveC_1tel through a `t_` exit: the level it goes to on arrival
         public bool Run;
+        // The person's way of walking (SetWalkType person run|walk): Engage, EngagePoint and each leg of a wander go by
+        // it. MoveC and MoveC_1tel bring their own and leave it behind; a fight and the player's own steps set it back
+        // to walk. was: ai actor +0x44 (ai_set_owner_id ai 0x10053340)
+        public bool Runs;
         public List<float[]> Route;                   // waypoints to the target (PathPlanner); null: straight line
         public int RouteIndex;
         public float Seconds;
@@ -198,6 +202,7 @@ namespace Soulbringer.Scripting
             TaskOwner = null;
             Task = ScriptTask.None;
             Journal = new List<ControlLine>();
+            Runs = false;
             SyncNoClip(true);
         }
 

@@ -49,7 +49,7 @@ namespace Soulbringer.Combat
         public bool HeroUseSpell(ActionDef action)
         {
             if (action != null && Soulbringer.Magic.ItemSpecials.Supported(action.Id))
-                action = Soulbringer.Magic.ItemSpecials.AsSpell(action);   // the fire sword's Flame Strike / Flaming Sword
+                action = Soulbringer.Magic.ItemSpecials.AsSpell(action);   // a weapon's own special
             if (!CanCast(Hero, action) || Hero.Busy())
                 return false;
             PendingSpell = null;
@@ -77,9 +77,13 @@ namespace Soulbringer.Combat
             if (IsItemCast(action.Id) && action.TargetMode >= 7 && target != null) {
                 x = target.Mover.X; y = target.Mover.Y; target = null;
             }
+            if (heroComboAims && action.TargetMode >= 7)
+                return ComboTakesPoint(target, x, y);
             if (!StartSpell(Hero, action, target, x, y))
                 return false;
             PendingSpell = null;
+            if (HeroComboOn)
+                HeroDropOrders();   // a clicked cast is an order of its own (0x417354 -> 0x4175cc) and replaces the combo
             return true;
         }
 
@@ -104,6 +108,14 @@ namespace Soulbringer.Combat
                 return false;
             if (!RecollectionTargetAllowed(action, target))
                 return false; // OB-014: refused like any invalid target; the armed cursor stays (0x417354)
+            if (caster.IsHero && action.SpecialId != 0 && PreparesCastRow(action, null))
+            {
+                if (HeroComboOn)
+                    caster.Queue.Clear();
+                HeroComboStop();   // a clicked special is an order of its own; a combo's row comes here prepared
+                heroSpecial = new SpellCast { Action = action, Target = target, X = x, Y = y };
+                return true;
+            }
             ClipRef clip = Motion.Special(action.Anim);
             if (clip == null || action.Word1C < 0 || action.Word1C >= clip.FrameCount)
                 return false;
@@ -133,7 +145,9 @@ namespace Soulbringer.Combat
             caster.Anim.ActionRate = !caster.IsHero && caster.Profile != null ?
                 Soulbringer.Formats.Character.GaitMeasure.Rate(caster.Profile.Skills[2], 1) : 0;
             caster.Anim.PlayAction(clip, cast.Action.Word1C, false);
-            SpellSound(caster, cast.Action.Id, true);
+            SpellSound(caster, ItemSpecials.SoundId(cast.Action), true);
+            if (cast.Action.SpecialId >= ItemSpecials.BlueChain)
+                StartTrail(caster);   // 0x4180c0: ids above 0x199, so the chains swing their ball once before the throw
             TakeInHand(caster, cast);
             Particles.BeginCast(caster, cast);
         }
@@ -209,7 +223,7 @@ namespace Soulbringer.Combat
                 Soulbringer.Play.PlayEvents.Emit("spell", action.Id.ToString(System.Globalization.CultureInfo.InvariantCulture), action.Group28);
             if (!caster.IsHero && Hero != null && Hero.Alive())
                 Soulbringer.Play.PlayEvents.Emit("npc_spell", action.Id.ToString(System.Globalization.CultureInfo.InvariantCulture), caster.Name);
-            SpellSound(caster, action.Id, false);
+            SpellSound(caster, ItemSpecials.SoundId(action), false);
             if (ReleaseSharedSpell(caster, cast))
                 return;
             if (action.Id == 0x113 || action.Id == 0x104)
@@ -300,6 +314,7 @@ namespace Soulbringer.Combat
             for (int i = SpiderEffects.Count - 1; i >= 0; i--)
                 if (SpiderEffects[i].Step(dt)) SpiderEffects.RemoveAt(i);
             TickKrakenMissiles(dt);
+            TickThrownChains(dt);
             SpellModifiers.Tick(Play.World.Player.Stats.Modifiers, dt);
             foreach (Fighter f in Npcs)
             {
@@ -443,7 +458,7 @@ namespace Soulbringer.Combat
             Soulbringer.Maths.Vec3 position = p.NaturalDamage > 0 ? NumberPosition(target, 200) :
                 new Soulbringer.Maths.Vec3(p.X, p.Y, p.Height);
             if (delta < 0)
-                Damage(target, -delta, p.Owner, position);
+                Damage(target, -delta, p.Owner, position, false, p.NaturalDamage > 0 ? null : new Blow(p.Vx, p.Vy, p.Vz));
             else
             {
                 ShowNumber(target, delta, position, false);

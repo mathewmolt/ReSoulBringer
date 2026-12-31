@@ -115,7 +115,7 @@ namespace Soulbringer.Combat
             foreach (WeaponEnchantment e in WeaponEnchantments) {
                 if (e.Owner != attacker) continue;
                 if (e.Spell == 0x129)
-                    ElementalBurst(target, SpellRules.Fire, 15, LastContact, target.Mover.X, target.Mover.Y, attacker);
+                    ElementalBurst(target, SpellRules.Fire, 15, LastContact, target.Mover.X, target.Mover.Y, attacker, LastBlow);
                 else if (ScrollTargetAllowed(SpellDef(0x13c), target)) QueueObjectEffect(target, 2, 330, 0);
             }
         }

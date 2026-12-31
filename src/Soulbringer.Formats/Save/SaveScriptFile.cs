@@ -268,6 +268,68 @@ namespace Soulbringer.Formats.Save
             Tail = w.ToArray();
         }
 
+        // The scripts every game has loaded since its start (LoadScript in eriv.s and setup.s).
+        static readonly string[] SharedScripts =
+        {
+            "setup.s", "macros.s", "chars.s", "doors.s", "shops.s", "demo.s", "common.s", "hexstns.s", "xp.s", "hcompass.s",
+        };
+
+        // The loaded script files inside Gap2: "SCRIPT_START\0", u16 count, the names, "SCRIPT_END\0". A load drops every
+        // script and reads these files instead. was: script_write_unique_name_block (0x6029c0),
+        // script_read_block_list_from_file (0x602db4)
+        public List<string> ScriptNames()
+        {
+            int start, end;
+            return ScriptNames(out start, out end);
+        }
+
+        // start / end: the block's body in Gap2, from the count to the last name.
+        List<string> ScriptNames(out int start, out int end)
+        {
+            List<string> names = new List<string>();
+            start = end = -1;
+            if (Gap2 == null) return names;
+            SaveCursor c = new SaveCursor(Gap2);
+            int at = c.Find("SCRIPT_START\0", 0);
+            if (at < 0) return names;
+            c.Pos = start = at + "SCRIPT_START\0".Length;
+            int count = c.UInt16();
+            for (int i = 0; i < count; i++)
+                names.Add(Lp(c));
+            end = c.Pos;
+            c.Tag("SCRIPT_END\0");
+            return names;
+        }
+
+        // Puts the script of `level` in the place of the level script the list has (the one that is not shared); a list
+        // with none or several of them stays as it is. All 396 sample saves of the original name their own level's.
+        // Until 2026-12-30 the rebuild kept the template's eriv.s, and the original ran none of the level's scenes until
+        // the hero had left the level and come back.
+        public void SetLevelScript(string level)
+        {
+            int start, end;
+            List<string> names = ScriptNames(out start, out end);
+            List<int> own = new List<int>();
+            for (int i = 0; i < names.Count; i++)
+            {
+                if (Array.IndexOf(SharedScripts, names[i].ToLowerInvariant()) < 0)
+                    own.Add(i);
+            }
+            string script = level.ToLowerInvariant() + ".s";
+            if (own.Count != 1 || names[own[0]] == script)
+                return;
+            names[own[0]] = script;
+            SaveCursor c = new SaveCursor(Gap2);
+            SaveWriter w = new SaveWriter();
+            w.Bytes(c.Take(start));
+            w.UInt16((ushort)names.Count);
+            foreach (string name in names)
+                WriteLp(w, name);
+            c.Pos = end;
+            w.Bytes(c.Take(Gap2.Length - end));
+            Gap2 = w.ToArray();
+        }
+
         // The CHAR_PROFMAN section inside Gap2: u32 count, per profile lp name, "CHAR_PROF_START\0", u32 +0x10, u16 n +
         // n bytes (+0x1c, n = 0: NULL), u32 +0x28, "CHAR_PROF_END\0". was: char_profile_manager_load (0x602604)
         public List<SaveProfile> Profiles()

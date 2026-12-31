@@ -85,6 +85,47 @@ namespace Soulbringer.Tests
             }
         }
 
+        // MeetLilithAgain played out: DrawSword gives her nothing to hold; PlayChopCapture plays the first strike of the
+        // COMB1 stance (her type's, FEMALE AHL6) with empty hands, once, while she says li0011 (the script does not wait for
+        // it). Then the fight. Seen in the original on 2026-12-30.
+        [GameDataFact]
+        public void SheStrikesOnceWithEmptyHandsBeforeTheFight()
+        {
+            ScriptWorld scripts;
+            PlaySession s = PersonControlTests.Enter("lilith", out scripts);
+            PersonControlTests.Settle(s, scripts);
+            s.Invulnerable = true;
+            foreach (AreaRecord r in s.Objects.Areas)
+            {
+                if (string.Equals(r.Name, "NEAR_LILITH", StringComparison.OrdinalIgnoreCase))
+                    s.Teleport((r.Rects[0][0] + r.Rects[0][2]) * 0.5f, (r.Rects[0][1] + r.Rects[0][3]) * 0.5f, 0);
+            }
+            Fighter lilith = s.Combat.Find("LILITH");
+            ScriptActor her = ScriptWorld.ActorOf(lilith);
+            var clips = new System.Collections.Generic.List<Soulbringer.Animation.ClipRef>();
+            bool said = false;
+            for (int i = 0; i < 60 * 120 && !s.World.Flags.Has("gt_P_V_LILITH_AGAIN"); i++)
+            {
+                PersonControlTests.Play(s, scripts, 1);
+                if (her.Task == ScriptTask.Capture)
+                {
+                    if (clips.Count == 0 || clips[clips.Count - 1] != her.Capture)
+                        clips.Add(her.Capture);
+                    Assert.Null(lilith.Weapon);
+                }
+                said |= clips.Count == 2 && scripts.Dialogue.Speaking && scripts.Dialogue.LineId == "li0011";
+            }
+            Assert.True(s.World.Flags.Has("gt_P_V_LILITH_AGAIN"));
+            Assert.Equal("AHL6", new Soulbringer.Animation.MotionLibrary(s.Files, "female").FirstStrike("comb1"));
+            Assert.Equal(3, clips.Count);   // into the stance, the strike, back
+            Assert.True(said);
+            Assert.Equal("norm", lilith.Anim.Stance);
+            for (int i = 0; i < 60 * 30 && lilith.Current == null; i++)
+                PersonControlTests.Play(s, scripts, 1);
+            Assert.NotNull(lilith.Current);
+            Assert.Equal("mess4", lilith.Weapon.Def.Name.ToLowerInvariant());
+        }
+
         // From the fight start, 40 s with the hero held `distance` from where she stood: she casts Storms at once (the
         // hero is inside 250..2500), takes the messenger sword in hand and swings it at the hero within a few
         // seconds, walking up first when the hero is far, and casts Storms again once its reuse delay has passed.

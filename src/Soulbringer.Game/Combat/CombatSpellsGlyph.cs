@@ -234,7 +234,7 @@ namespace Soulbringer.Combat
         static readonly int[] ElementalGlyphOrder = { SpellRules.Earth, SpellRules.Spirit, SpellRules.Fire, SpellRules.Air, SpellRules.Water };
 
         // was: fx_bounded_drop_kind4_hit_check_pickup (0x5cba90). No archetype gate and no attacker (-1).
-        // Number/ring point (cx, cy, terrain + 10); two rand draws for the unused burst direction; then
+        // Number/ring point (cx, cy, terrain + 10); two rand draws for the direction the blood takes; then
         // the five elemental wrappers, each trunc(250 * owner affinity of that element):
         // Earth 0x45902c (+0x9c), Spirit 0x458c0c (+0x94), Fire 0x41b2cc (+0x90), Air 0x45923c (+0x98),
         // Water 0x458e1c (+0xa0).
@@ -243,11 +243,12 @@ namespace Soulbringer.Combat
             double sx = (g.X1 + (double)g.X0) * 0.5, sy = (g.Y1 + (double)g.Y0) * 0.5;
             float px = (float)sx, py = (float)sy;
             float height = (int)MagicGroundAt((int)px, (int)sy) + 10;
-            Play.Rand.Next(); Play.Rand.Next(); // dir x/y = trunc(rand*11/32768) - 5, dir z = -32
+            float dx = (int)((long)Play.Rand.Next() * 11 / 32768) - 5;
+            Blow blow = new Blow(dx, (int)((long)Play.Rand.Next() * 11 / 32768) - 5, -32);
             Vec3 at = new Vec3(px, py, height);
             for (int k = 0; k < 5; k++) {
                 int element = ElementalGlyphOrder[k];
-                ElementalBurst(found, element, ElementalGlyphAmount(g.Owner, element), at, px, py, null);
+                ElementalBurst(found, element, ElementalGlyphAmount(g.Owner, element), at, px, py, null, blow);
             }
         }
 

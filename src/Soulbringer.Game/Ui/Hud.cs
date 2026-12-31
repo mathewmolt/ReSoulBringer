@@ -33,7 +33,6 @@ namespace Soulbringer.Ui
         public int Mana = int.MaxValue;                 // the hero's mana: spells it cannot pay are dimmed
         public System.Func<Soulbringer.Formats.Items.ActionDef, bool> Run;   // executes a chosen action (host)
         public System.Action Cancel;                    // cancels an armed action (host)
-        public bool ActionArmed;                         // an action waits for its target (the slot stays lit)
         // The ten sequence (combo) records shown in slots 6..15 and the host's runner (CombatSystem.HeroRunCombo);
         // docs/mechanics/combo-screen.md. Null: the slots show "-" and do nothing.
         public Soulbringer.Combat.ComboBook Combos;
@@ -276,9 +275,6 @@ namespace Soulbringer.Ui
             if (small == null)
                 return;
             Color32 white = new Color32(255, 255, 255, 255);
-            Color32 lit = new Color32(255, 255, 160, 255);
-            Color32 dim = new Color32(140, 140, 140, 255);
-            Color32 armed = new Color32(255, 140, 90, 255);
             for (int i = 0; i < 16; i++)
             {
                 string s = null;
@@ -297,8 +293,9 @@ namespace Soulbringer.Ui
                     continue;
                 UiRect r = HudLayout.Slot(i);
                 bool selected = (i < 5 && i == SelectedSlot) || (i >= 6 && i - 1 == SelectedSlot);
-                Color32 c = disabled ? dim : selected ? (ActionArmed ? armed : lit) : white;
-                small.DrawCentred(list, s, r, c);
+                // was: ui_refresh_action_slot_highlights (0x41e910)
+                UiFont font = fonts.Get(selected ? UiFonts.HudChosen : disabled ? UiFonts.HudLit : UiFonts.Hud) ?? small;
+                font.DrawCentred(list, s, r, white);
             }
             Soulbringer.Items.Item cur = Items.Current();
             if (cur != null && cur.Quantity > 1)

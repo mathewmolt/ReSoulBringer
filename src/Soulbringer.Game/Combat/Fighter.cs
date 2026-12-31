@@ -65,6 +65,7 @@ namespace Soulbringer.Combat
         // Body points of the last contact passes (CombatSystem.PoseForContact)
         public Soulbringer.Maths.Vec3[] PoseNow, PoseBefore;
         public int PoseTick;
+        public float PoseFrame, PoseFrameBefore;   // the clip's playhead at PoseNow and PoseBefore
         public bool Undrawing, Drawing;
         public bool Reacting;              // a hit reaction clip plays
         public Fighter Target;

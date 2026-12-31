@@ -10,8 +10,8 @@ using Soulbringer.World;
 namespace Soulbringer.Host
 {
     // Level sound for the play host (docs/formats/audio.md): loads assets/audio/audio.json (`sbtool import audio`),
-    // binds a LevelAudio to the PlaySession and adds it to the viewer's components. SB_MUSIC / SB_EFFECTS set the
-    // volumes (0..10, default 10); SB_NO_AUDIO=1 turns sound off.
+    // binds a LevelAudio to the PlaySession and adds it to the viewer's components. The volumes are the viewer's
+    // options (Program.StartOptions); SB_NO_AUDIO=1 turns sound off.
     public static class AudioHost
     {
         static MonoGameAudio device;
@@ -51,12 +51,12 @@ namespace Soulbringer.Host
                 return;
             }
             settings = new AudioSettings();
-            settings.Music = Volume("SB_MUSIC", settings.Music);
-            settings.Effects = Volume("SB_EFFECTS", settings.Effects);
+            viewer.Settings.ApplyVolumes(settings);
             device = new MonoGameAudio(dir, index);
             LevelAudio audio = new LevelAudio(device, settings, index, level, play.Ground,
                 objects == null ? null : objects.Areas, level.StartPointName);
             component = new AudioComponent(viewer, audio, play);
+            play.Combat.Voices = new VoiceSets(index);
             viewer.Components.Add(component);
             int bound = 0;
             foreach (AreaSound s in audio.Sounds)
@@ -66,14 +66,6 @@ namespace Soulbringer.Host
             }
             Console.WriteLine("audio: {0} world sounds ({1} with areas), surface {2}, eax {3}", audio.Sounds.Count, bound,
                 (FootstepSurface)audio.Surface, audio.Environment);
-        }
-
-        static float Volume(string variable, float fallback)
-        {
-            string v = Environment.GetEnvironmentVariable(variable);
-            if (string.IsNullOrEmpty(v))
-                return fallback;
-            return float.Parse(v, System.Globalization.CultureInfo.InvariantCulture);
         }
     }
 }

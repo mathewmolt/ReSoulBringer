@@ -19,10 +19,9 @@ Contributors | To be filled in
 Tools
 Engine | MonoGame
 Runtime | .NET
-Program study | Ghidra
 Audio and video | FFmpeg (optional)
 
-Thanks
+Special Thanks
 The original Soulbringer team
 Gremlin Interactive / Wanadoo
 Infogrames
@@ -33,4 +32,4 @@ belong to their respective owners
 This rebuild is free software
 under the GNU GPL version 3
 
-Thank you for playing
+Thank you for playing!

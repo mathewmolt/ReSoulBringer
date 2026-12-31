@@ -40,6 +40,7 @@ namespace Soulbringer.Formats.Text
                 if (end > i + 28 + 28)
                 {
                     int a = end - 16;
+                    p.Voice = Field(tok[end - 23]);
                     p.DeadReaction = Field(tok[end - 22]);
                     for (int n = 0; n < 5; n++)
                         p.Elements[n] = Float(tok[end - 21 + n]);

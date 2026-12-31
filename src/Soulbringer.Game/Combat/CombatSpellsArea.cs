@@ -301,7 +301,7 @@ namespace Soulbringer.Combat
                     Fighter target = AreaBody(e.X, e.Y, e.Owner, ground);
                     ActionDef action = target != null ? SpellDef(0x147) : null;
                     if (action != null && ScrollTargetAllowed(action, target)) {
-                        ElementalBurst(target, SpellRules.Water, 100, new Soulbringer.Maths.Vec3(e.X, e.Y, e.Height), e.X, e.Y, e.Owner);
+                        ElementalBurst(target, SpellRules.Water, 100, new Soulbringer.Maths.Vec3(e.X, e.Y, e.Height), e.X, e.Y, e.Owner, new Blow(0, e.Vy, 0));
                         e.HitActive = false;
                         Soulbringer.Play.SoundRequest sound = new Soulbringer.Play.SoundRequest();
                         sound.Index = 0x300 + (int)((long)Play.Rand.Next() * 4 / 32768);

@@ -103,7 +103,7 @@ namespace Soulbringer.Platform.MonoGame
         int weatherOneSec;
         SparkleRenderer sparkleRenderer;
         // HUD and menus (UiOverlay, docs/mechanics/hud.md); play mode only. StartScreen: the first screen
-        // (Title for interactive play, Game for scripted runs), StartHud the HUD mode (--menu / --hud).
+        // (Title for interactive play, Game for scripted runs; --menu).
         public UiOverlay Ui;
         // Speech, portraits, choices, subtitles (DialogueOverlay, docs/mechanics/dialogue.md); play mode only.
         public DialogueOverlay Dialogue;
@@ -118,7 +118,6 @@ namespace Soulbringer.Platform.MonoGame
         public Soulbringer.Ui.UiScreen StartScreen = Soulbringer.Ui.UiScreen.Game;
         public string StartCreditsPage;   // --menu licensing|remake-credits|original-credits: that credits page (NF-034)
         public bool StartQuitConfirm;   // --menu quit: open the title with the Quit confirmation up (shots)
-        public Soulbringer.Ui.HudMode StartHud = Soulbringer.Ui.HudMode.Widescreen;
         // Interaction, level exits, cursor, wheel zoom (docs/mechanics/interaction.md). LevelEntered runs after a
         // level switch has rebuilt the view (the host rebinds audio and places NPCs); Files loads the next level.
         public Soulbringer.Formats.IO.GameFileSystem Files;
@@ -208,6 +207,31 @@ namespace Soulbringer.Platform.MonoGame
             graphics.ApplyChanges();
         }
 
+        // F11 / Alt+Enter: the same as the options screen's row, and saved like it.
+        void FullscreenKey()
+        {
+            ToggleFullscreen();
+            Settings.Fullscreen = graphics.IsFullScreen;
+            Settings.ThisRun.Remove("fullscreen");
+            SaveOptions();
+            ShowDisplayOptions();
+        }
+
+        void ShowDisplayOptions()
+        {
+            Soulbringer.Ui.OptionsMenu menu = Ui != null ? Ui.Flow.Menu as Soulbringer.Ui.OptionsMenu : null;
+            if (menu != null)
+                menu.ShowDisplay();
+        }
+
+        // The window is still hidden here: a saved fullscreen starts without a smaller window first.
+        protected override void Initialize()
+        {
+            if (Settings.Fullscreen)
+                ToggleFullscreen();
+            base.Initialize();
+        }
+
         public string Error()
         {
             return error;
@@ -294,8 +318,7 @@ namespace Soulbringer.Platform.MonoGame
             Window.TextInput += Ui.OnTextInput;
             if (overlay != null) overlay.SuppressInput = () => Ui.Flow.IsEditingSaveName();
             Ui.Flow.Settings = Settings;
-            Ui.Flow.Settings.Hud = StartHud;
-            Ui.Flow.Settings.AlwaysRun = Play.Hero.Params.AlwaysRun;
+            ApplyUiSettings();
             Ui.Flow.TrailerUnavailable = TrailerUnavailable;
             Ui.Flow.SaveUnavailable = () => Soulbringer.World.SaveBlock.Reason(Play);
             Ui.Flow.OriginalCredits = OriginalCredits;
@@ -405,10 +428,7 @@ namespace Soulbringer.Platform.MonoGame
             }
             bool editingSaveName = Ui.Flow.IsEditingSaveName();
             SyncUiData();
-            if (IsActive && m.LeftButton == ButtonState.Pressed && Ui.Flow.Screen == Soulbringer.Ui.UiScreen.Game &&
-                Play != null && Play.Script != null)
-                Play.Script.DeathScreenClick();
-            // GameOver (the epilogue's end, an essential person's death): back to the front-end menu once the vignette has finished.
+            // GameOver (the end of the epilogue and of the bad ending): back to the front-end menu once the vignette has finished.
             if (Play != null && Play.Script != null && Play.Script.GameOverDue())
             {
                 Play.Script.GameOverDone();
@@ -485,6 +505,7 @@ namespace Soulbringer.Platform.MonoGame
                     Settings.RetroLook = !Settings.RetroLook;
                     Soulbringer.Play.PlayEvents.Emit("retro", Settings.RetroMode.ToString(System.Globalization.CultureInfo.InvariantCulture));
                     SaveOptions();
+                    ShowDisplayOptions();
                     Play.Post("Retro look " + (Settings.RetroLook ? "on" : "off"));
                 }
                 lastF4 = f4;
@@ -502,7 +523,7 @@ namespace Soulbringer.Platform.MonoGame
                 if (a == Soulbringer.Ui.UiAction.QuitGame)
                     Exit();
                 if (a == Soulbringer.Ui.UiAction.SettingsChanged)
-                    ApplyUiSettings();
+                    OptionChanged();
                 if (a == Soulbringer.Ui.UiAction.NewGame)
                     Play.NewGame();
                 if (a == Soulbringer.Ui.UiAction.PlayTrailer)
@@ -531,7 +552,8 @@ namespace Soulbringer.Platform.MonoGame
                     keys.Add(Keys.LeftShift);
                 if (st.Escape)
                     keys.Add(Keys.Escape);
-                Ui.Update(PlaySession.TickSeconds, new KeyboardState(keys.ToArray()), sm, ShotWidth, ShotHeight, true);
+                if (Ui.Update(PlaySession.TickSeconds, new KeyboardState(keys.ToArray()), sm, ShotWidth, ShotHeight, true) == Soulbringer.Ui.UiAction.SettingsChanged)
+                    OptionChanged();
             }
             return editingSaveName || Ui.Paused();
         }
@@ -608,7 +630,6 @@ namespace Soulbringer.Platform.MonoGame
             hud.Icons = Ui.Flow.Icons;
             hud.Mana = Play.World.Mana;
             hud.Vitals.Placeholder = false;   // the bars show the hero's real hp / mana
-            hud.ActionArmed = Play.ArmedAction != null || (Play.Combat != null && (Play.Combat.PendingRanged != null || Play.Combat.PendingSpell != null));
             hud.Cancel = delegate() { play.ArmedAction = null; if (play.Combat != null) { play.Combat.PendingRanged = null; play.Combat.PendingSpell = null; } };
             hud.RunCombo = delegate(int slot)
             {
@@ -764,7 +785,7 @@ namespace Soulbringer.Platform.MonoGame
             Ui.Flow.NextSaveSlot = saves.NextSlot();
         }
 
-        // Options screen -> the game: always run, volumes (0..100 -> AudioSettings' 0..10), fullscreen.
+        // Options -> the game, at the start and after a change: always run, volumes, fullscreen.
         void ApplyUiSettings()
         {
             Soulbringer.Ui.GameSettings s = Ui.Flow.Settings;
@@ -774,16 +795,22 @@ namespace Soulbringer.Platform.MonoGame
                 AudioComponent a = c as AudioComponent;
                 if (a != null && a.Audio != null && a.Audio.Settings != null)
                 {
-                    a.Audio.Settings.Music = s.Music / 10.0f;
-                    a.Audio.Settings.Effects = s.SoundFx / 10.0f;
+                    s.ApplyVolumes(a.Audio.Settings);
+                    a.Audio.SettingsChanged();   // the music that is playing too
                 }
             }
             if (s.Fullscreen != graphics.IsFullScreen)
                 ToggleFullscreen();
+        }
+
+        // A row of the options screen, or the title's music note.
+        void OptionChanged()
+        {
+            ApplyUiSettings();
             SaveOptions();
         }
 
-        // NF-030: persists the rebuild's saved options (retro look) when the host gave a path.
+        // Writes options.ini when the host gave a path.
         void SaveOptions()
         {
             if (OptionsPath != null)
@@ -1473,6 +1500,11 @@ namespace Soulbringer.Platform.MonoGame
             if (esc && !lastEsc && !wasOpen && !consoleOpen && Script == null && Ui == null)
                 Exit();
             lastEsc = esc;
+            // In a menu F11 only: Enter would pick the focused row too.
+            bool full = k.IsKeyDown(Keys.F11) || (!uiPaused && k.IsKeyDown(Keys.Enter) && (k.IsKeyDown(Keys.LeftAlt) || k.IsKeyDown(Keys.RightAlt)));
+            if (full && !lastFull && !consoleOpen && Script == null)
+                FullscreenKey();
+            lastFull = full;
             if (uiPaused && !consoleOpen && Script == null)
             {
                 lastF1 = k.IsKeyDown(Keys.F1);
@@ -1501,10 +1533,6 @@ namespace Soulbringer.Platform.MonoGame
                 if (!freeCam || Script != null)
                 {
                     UpdatePlay(dt, k, m);
-                    bool fullP = k.IsKeyDown(Keys.F11) || (k.IsKeyDown(Keys.Enter) && (k.IsKeyDown(Keys.LeftAlt) || k.IsKeyDown(Keys.RightAlt)));
-                    if (fullP && !lastFull && Script == null)
-                        ToggleFullscreen();
-                    lastFull = fullP;
                     lastMouseX = m.X;
                     base.Update(gameTime);
                     return;
@@ -1545,10 +1573,6 @@ namespace Soulbringer.Platform.MonoGame
             lastTab = tab;
             if (k.IsKeyDown(Keys.C) && Nodes != null && Nodes.Count > 0)
                 UseNode(0);
-            bool full = k.IsKeyDown(Keys.F11) || (k.IsKeyDown(Keys.Enter) && (k.IsKeyDown(Keys.LeftAlt) || k.IsKeyDown(Keys.RightAlt)));
-            if (full && !lastFull)
-                ToggleFullscreen();
-            lastFull = full;
             bool moved = k.IsKeyDown(Keys.W) || k.IsKeyDown(Keys.A) || k.IsKeyDown(Keys.S) || k.IsKeyDown(Keys.D);
             if (moved || node < 0)
                 Camera.TargetZ = TerrainHeight.OnGround(level.Map, Camera.TargetX, Camera.TargetY) + Camera.Lift;
@@ -1594,6 +1618,7 @@ namespace Soulbringer.Platform.MonoGame
             }
             GraphicsDevice.Clear(Clear);
             Viewport vp = GraphicsDevice.Viewport;
+            HideHudInScenes();   // before the 3D view: its size depends on it (UiOverlay.WorldViewport)
             DrawScene3D(vp.Width, vp.Height);
             DrawHud(vp.Width, vp.Height);
             ApplyGamma();
@@ -1683,7 +1708,8 @@ namespace Soulbringer.Platform.MonoGame
             if (Play == null || Play.Script == null)
                 return;
             float fade = Play.Script.FadeAlpha;
-            if (fade <= 0 && !letterbox)
+            Soulbringer.Ui.DeathDrops drops = Play.Script.Drops;
+            if (fade <= 0 && !letterbox && !drops.Shown)
                 return;
             if (white == null)
             {
@@ -1699,7 +1725,30 @@ namespace Soulbringer.Platform.MonoGame
                 hudBatch.Draw(white, new Rectangle(0, 0, width, bar), Color.Black);
                 hudBatch.Draw(white, new Rectangle(0, height - bar, width, bar), Color.Black);
             }
+            if (drops.Shown)
+                DrawDrops(drops, width, height, letterbox);
             hudBatch.End();
+        }
+
+        // The game is lost: red drops that tint the picture, half see-through (seen in the original).
+        // was: ui_death_screen_update (0x456650)
+        void DrawDrops(Soulbringer.Ui.DeathDrops drops, int width, int height, bool letterbox)
+        {
+            for (int i = 0; i < Soulbringer.Ui.DeathDrops.Columns; i++)
+            {
+                int x0, x1, top, bottom;
+                drops.Column(i, width, height, letterbox, out x0, out x1, out top, out bottom);
+                if (x1 > x0)
+                    hudBatch.Draw(white, new Rectangle(x0, top, x1 - x0, bottom - top), Color.Red * 0.5f);
+            }
+        }
+
+        // The letterbox hides the HUD, also the Classic one: the view fills the whole screen, with the bars over it.
+        // was: gfx_update_screen_projection_and_logo (0x4dc540), which centres the projection then
+        void HideHudInScenes()
+        {
+            if (Ui != null)
+                Ui.HudHidden = !Options.HudEnabled || (Play != null && Play.Script != null && Play.Script.Widescreen && !Ui.Paused());
         }
 
         void DrawHud(int width, int height)
@@ -1710,8 +1759,7 @@ namespace Soulbringer.Platform.MonoGame
             DrawScriptScreen(width, height, letterbox);
             if (Ui != null)
             {
-                // The letterbox hides the HUD (the original centres the projection and draws bars instead).
-                Ui.HudHidden = !Options.HudEnabled || (letterbox && !Ui.Paused());
+                HideHudInScenes();
                 Ui.CentreTexts = Play != null && Play.Script != null && Play.Script.DeathScreen != 0;
                 Ui.Draw(hudBatch, width, height);
                 if (IsActive && !dragging && !freeCam && !Ui.Paused() && (Play.Script == null || !Play.Script.WorldClicksLocked()) &&
@@ -2028,7 +2076,10 @@ namespace Soulbringer.Platform.MonoGame
         void BindFade(float centreX, float centreY)
         {
             if (Play != null && Play.Combat != null)
+            {
                 Play.Combat.NumberRangeCells = Fade.RangeCells;
+                Play.Combat.Blood = Settings.Blood;
+            }
             Soulbringer.Atmosphere.DistanceFade f = Play != null && Options.FogEnabled ? Fade : null;
             if (f != null)
             {

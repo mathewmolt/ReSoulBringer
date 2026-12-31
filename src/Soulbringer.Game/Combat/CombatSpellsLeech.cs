@@ -57,7 +57,7 @@ namespace Soulbringer.Combat
                     if (m.Returning) {
                         Particles.Release(0x140, p.Owner, hit); HealUtility(hit, 25); die = true;
                     } else {
-                        ElementalBurst(hit, SpellRules.Spirit, 25, new Vec3(p.X, p.Y, p.Height), p.X, p.Y, p.Owner);
+                        ElementalBurst(hit, SpellRules.Spirit, 25, new Vec3(p.X, p.Y, p.Height), p.X, p.Y, p.Owner, new Blow(p.Vx, p.Vy, p.Vz));
                         m.Returning = true; p.Owner = hit;
                         p.TargetX = Hero.Mover.X; p.TargetY = Hero.Mover.Y;
                         p.TargetHeight = MagicGroundAt(p.X, p.Y) + 150;

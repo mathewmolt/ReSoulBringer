@@ -35,7 +35,7 @@ not a second cast or mana payment. Data names/spell bindings, including apparent
 
 | Item | Action | Handler equivalent | Target | Effect and consumption | Status |
 |---|---:|---:|---|---|---|
-| mscroll_banish | 45 | 0x144 | person | 0x402450 → 0x4073fc: .1 emissions/FX tick for 165 ticks; each 0x4f45cc pulse draws a jagged bolt, checks spell 0x144's archetype mask, applies base 50 Earth damage; consume 1 at release | Done |
+| mscroll_banish | 45 | 0x144 | person | 0x402450 → 0x4073fc: .1 emissions/FX tick for 165 ticks; each 0x4f45cc pulse draws a jagged bolt, checks spell 0x144's archetype mask, applies base 50 Spirit damage with its white ring (0x5b38f8); consume 1 at release | Done |
 | mscroll_fireball | 46 | 0x121 | person/ground | 0x4024a0 → 0x5b696c: straight speed-64 missile; collision/ground explosion affects every living person within strictly 512 units, including caster; consume 1 | Done |
 | mscroll_firefly | 47 | 0x128 | self | 0x4024f0 → 0x402540: sixteen wandering, lit fireflies; no damage or modifier; consume 1 | Done |
 | mscroll_haste | 48 | 0x10a | self | 0x4037a0 → auto3, Speed +25 for 1980 FX ticks; refresh existing modifier; the Haste spell's rising sparks; consume 1 | Done |

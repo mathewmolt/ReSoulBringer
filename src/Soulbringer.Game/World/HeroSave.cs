@@ -29,6 +29,7 @@ namespace Soulbringer.World
                 world.GameTime = BitConverter.ToDouble(m.Misc, gt);
             world.ObjectEffectQueue = ReadObjectEffects(m);
             ReadShake(m, world);
+            ReadComboPoint(m, world);
             if (s.Script.Head != null && s.Script.Head.Length >= RememberOffset + 4)
                 world.RememberedExperience = (uint)SaveBytes.GetInt(s.Script.Head, RememberOffset);
             world.Combos = ReadCombos(m);
@@ -67,6 +68,7 @@ namespace Soulbringer.World
             WriteCombos(m, world.Combos);
             WriteObjectEffects(m, world.ObjectEffectQueue);
             WriteShake(m, world);
+            WriteComboPoint(m, world);
 
             PersonRecord p = m.Player();
             if (p == null)
@@ -158,6 +160,26 @@ namespace Soulbringer.World
                 return -1;
             p += 4 + SaveBytes.GetInt(m.Misc, p) * 0x24;
             return p + 8 <= m.Misc.Length ? p : -1;
+        }
+
+        // MISCSTART +0: the point clicked for a combo's spell (save_read_misc_section 0x59bad0, save_write_misc 0x59bc70).
+        static void ReadComboPoint(SaveMainFile m, WorldState world)
+        {
+            world.ComboPointX = world.ComboPointY = world.ComboPointSet = 0;
+            if (m.Misc == null || m.Misc.Length < 6)
+                return;
+            world.ComboPointX = SaveBytes.GetUShort(m.Misc, 0);
+            world.ComboPointY = SaveBytes.GetUShort(m.Misc, 2);
+            world.ComboPointSet = SaveBytes.GetUShort(m.Misc, 4);
+        }
+
+        static void WriteComboPoint(SaveMainFile m, WorldState world)
+        {
+            if (m.Misc == null || m.Misc.Length < 6)
+                return;
+            SaveBytes.SetUShort(m.Misc, 0, world.ComboPointX);
+            SaveBytes.SetUShort(m.Misc, 2, world.ComboPointY);
+            SaveBytes.SetUShort(m.Misc, 4, world.ComboPointSet);
         }
 
         // CAMSTART dwords 12 / 13: the roll 0x3575f7c and its goal 0x3575f80 (save_read_camera_section 0x59bff0).

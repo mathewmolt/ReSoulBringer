@@ -24,6 +24,9 @@ namespace Soulbringer.Platform.MonoGame
         // Keyed (alpha) art: arrow/bolt/bomb heads (0x47c7e0 / 0x47c6f0) are not additive black-backed pages.
         Dictionary<int, List<VertexPositionTexture>> keyed = new Dictionary<int, List<VertexPositionTexture>>();
         Dictionary<int, List<VertexPositionTexture>> target;
+        // The ground marks waiting to be drawn, and the one-page set Flush takes them in.
+        List<VertexPositionTexture> groundBatch = new List<VertexPositionTexture>();
+        Dictionary<int, List<VertexPositionTexture>> ground = new Dictionary<int, List<VertexPositionTexture>>();
         VertexPositionTexture[] vertices = new VertexPositionTexture[6];
         VertexPositionTexture[] batchVertices = new VertexPositionTexture[600];
         public SpellRenderer(GraphicsDevice device)
@@ -93,18 +96,23 @@ namespace Soulbringer.Platform.MonoGame
                 else DrawDefinition(p.Definition, p.Frame(), p.X, p.Y, p.Height, p.Size, p.Vx, p.Vy, p.Vz, camera);
             }
             target = batches;
+            foreach (WeaponTrail t in combat.Trails) DrawTrail(t, combat.TrailClock);
             device.BlendState = BlendState.NonPremultiplied;
             Flush(keyed);
             device.BlendState = additive;
             Flush(batches);
             // 0x567490 / 0x5672b0: blood-impact and glyph art is mapped to the ground, not the camera plane.
-            if (combat.Play.Ground != null)
+            // In their order, those of one page and blend in a row together: a fight leaves hundreds of blood marks.
+            if (combat.Play.Ground != null) {
+                GroundSprite last = null;
                 foreach (GroundSprite p in combat.Particles.GroundSprites) {
-                    effect.Texture = Page(p.Page);
-                    if (effect.Texture == null) continue;
-                    device.BlendState = p.Additive ? additive : BlendState.NonPremultiplied;
-                    DrawGround(p, combat.Play.Ground);
+                    if (Page(p.Page) == null) continue;
+                    if (last != null && (last.Page != p.Page || last.Additive != p.Additive)) FlushGround(last);
+                    AddGround(p, combat.Play.Ground);
+                    last = p;
                 }
+                if (last != null) FlushGround(last);
+            }
             device.BlendState = blend; device.DepthStencilState = depth;
             device.RasterizerState = raster; device.SamplerStates[0] = sampler;
         }
@@ -124,7 +132,16 @@ namespace Soulbringer.Platform.MonoGame
             }
         }
 
-        void DrawGround(GroundSprite p, Soulbringer.World.IGroundHeight ground)
+        void FlushGround(GroundSprite like)
+        {
+            device.BlendState = like.Additive ? additive : BlendState.NonPremultiplied;
+            ground.Clear();
+            ground[like.Page] = groundBatch;
+            Flush(ground);
+            groundBatch.Clear();
+        }
+
+        void AddGround(GroundSprite p, Soulbringer.World.IGroundHeight ground)
         {
             // Split at cell edges so each piece follows the same ground as the original terrain decal.
             for (float x = p.MinX; x < p.MaxX;) {
@@ -136,10 +153,7 @@ namespace Soulbringer.Platform.MonoGame
                     GroundVertex(2, x1, y1, p, ground);
                     vertices[3] = vertices[0]; vertices[4] = vertices[2];
                     GroundVertex(5, x, y1, p, ground);
-                    foreach (EffectPass pass in effect.CurrentTechnique.Passes) {
-                        pass.Apply();
-                        device.DrawUserPrimitives(PrimitiveType.TriangleList, vertices, 0, 2);
-                    }
+                    for (int i = 0; i < 6; i++) groundBatch.Add(vertices[i]);
                     y = y1;
                 }
                 x = x1;
@@ -169,10 +183,35 @@ namespace Soulbringer.Platform.MonoGame
                 Soulbringer.Maths.Vec3 c = p.Corners[i];
                 vertices[i] = new VertexPositionTexture(new Vector3(c.X, c.Z, c.Y), uv[i]);
             }
+            AddQuad(d.Page);
+        }
+
+        // Piece k between the samples k and k + 1, far edge first; additive, like every plain quad (0x42c730).
+        // was: fx_weapon_trail_draw_segment (0x4df69c)
+        void DrawTrail(WeaponTrail t, double now)
+        {
+            int pieces = t.Pieces(now);
+            for (int k = 0; k < pieces; k++) {
+                Soulbringer.Maths.Vec3[] corners = { t.FarPoints[k], t.FarPoints[k + 1], t.NearPoints[k + 1], t.NearPoints[k] };
+                if (!Soulbringer.Atmosphere.DistanceFade.Visible(Fade, corners[0].X, corners[0].Z)) continue;
+                int u, v, width;
+                t.PieceArt(k, pieces, out u, out v, out width);
+                float u0 = u / 256f, v0 = v / 256f, u1 = (u + width) / 256f, v1 = (v + WeaponTrail.Height) / 256f;
+                Vector2[] uv = { new Vector2(u0, v0), new Vector2(u1, v0), new Vector2(u1, v1), new Vector2(u0, v1) };
+                for (int i = 0; i < 4; i++)
+                    vertices[i] = new VertexPositionTexture(new Vector3(corners[i].X, corners[i].Y, corners[i].Z), uv[i]);
+                AddQuad(WeaponTrail.Page);
+            }
+        }
+
+        // The quad in vertices[0..3], into the page's batch.
+        void AddQuad(int page)
+        {
+            if (Page(page) == null) return;
             vertices[5] = vertices[3]; vertices[3] = vertices[0]; vertices[4] = vertices[2];
             List<VertexPositionTexture> batch;
-            if (!target.TryGetValue(d.Page, out batch)) {
-                batch = new List<VertexPositionTexture>(); target[d.Page] = batch;
+            if (!target.TryGetValue(page, out batch)) {
+                batch = new List<VertexPositionTexture>(); target[page] = batch;
             }
             for (int i = 0; i < 6; i++) batch.Add(vertices[i]);
         }

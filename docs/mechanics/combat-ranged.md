@@ -258,10 +258,17 @@ Rebuild choices and remaining fidelity limits:
   dropped after 4096 units; the original's +0x58 is a no-op and keeps them until the level unloads.
 - RNG: gameplay draws use the shared CRT stream in original order; particle visuals draw from the particle
   system's own stream, so debris/trail randomness is not interleaved with damage draws as in the original.
-- Not ported: bomb flash particles (`fx_pool100_spawn_type2` with 0x4f2e30/0x4f3150/0x4f2ca0), the poison
-  bomb's per-victim sparks, the skeleton bomb's per-victim particle, the hurt bomb's green ground fire
-  particles (0x52a9c8; its 0x2d4 sound is requested), and the original list-2 blend state of
-  the oriented heads. The camera-distance gates of `0x47df14`/`0x580294` are omitted.
+- Not ported: the original list-2 blend state of the oriented heads. The camera-distance gates of
+  `0x47df14`/`0x580294` are omitted.
+- Bomb effects (since 2026-12-30, `BombParticles.cs`, pictures with `--ranged-ticks <n> --ranged-back 1000 --victim <archetype>`):
+  - **Flash** (`fx_pool100_spawn_type2` 0x4eebf0): for 33 units, half a spark a unit on a sphere of 256 around the burst
+    (0x4f1a60); explode 0x4f2e30 (only if all 32 debris found room), poison 0x4f3150, skeleton 0x4f2ca0. The sparks' code is
+    written for a box and aims at its middle; for a sphere two of the box's numbers are never set, so all sparks drift one way,
+    toward the map's origin. The rebuild takes those two as 0; what a used record holds there is **UNVERIFIED**.
+  - **Victims** (`fx_spawn_particle_typed` 0x466bbc, kind 8, timer 100): poison two emitters each (0x4f2fc0, 0x4f32e0), skeleton
+    one for each undead (0x4f2ca0), started before the damage.
+  - **Hurt bomb:** green fire (0x52a9c8, rate 2, 40 units) where the bomb lands; the rings are the victims' (Water).
+  - The flash and the victims' sparks are not written to saves (EMSTART).
 - The object-effect queue is not yet written to / read from saves (MISCSTART, savegame.md).
 - Archers (Bundead_zombie_bow, sbloodkin_bowman, Esoldier_crossbow, Tsoldier_crossbowman) follow the original: their
   cinfo row (`220 Offensive 500 3000 0`, 225: 1000..3500, 227: 1250..4000 every 3 s) is an entry of the same ability
@@ -291,5 +298,5 @@ launch speed (`game:0x47cc98`, `game:0x5be3a8`).
 - **UNVERIFIED:** the original no-selected-target click path and source behaviour for non-humanoid
   (spider) archers; ranged event positions vs. clip frames (`game:0x4179d0`).
 - **UNVERIFIED:** the blend/render state of list-2 oriented heads (`0x47c7e0`) and plain `0x47c6f0`.
-- Unported presentation listed in B (bomb flashes and sparks, ground fire, trail light).
+- Unported presentation listed in B (trail light).
 - Saving/loading the object-effect queue.

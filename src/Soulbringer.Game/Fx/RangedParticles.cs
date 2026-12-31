@@ -70,16 +70,17 @@ namespace Soulbringer.Fx
         }
 
         // 32 sparks of 0x5ab000: scattered over x/y +-32, ground +16 +-16, size r30 + 20.
-        public void BombDebris32(float x, float y, float ground)
+        public bool BombDebris32(float x, float y, float ground)
         {
             for (int i = 0; i < 32; i++)
             {
                 float px = Roll(64) + x - 32, py = Roll(64) + y - 32, ph = Roll(32) + ground + 16 - 16;
                 FxParticle p = Spawn(BombDebris, px, py, ph);
-                if (p == null) return;
+                if (p == null) return false;
                 p.Vx = Roll(31) - 15; p.Vy = Roll(31) - 15; p.Vz = Roll(31);
                 p.Size = Roll(30) + 20;
             }
+            return true;
         }
     }
 }

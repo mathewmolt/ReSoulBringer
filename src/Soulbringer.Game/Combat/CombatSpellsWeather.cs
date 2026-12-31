@@ -124,7 +124,7 @@ namespace Soulbringer.Combat
             ActionDef frost = SpellDef(0x13f);
             if (frost == null || !ScrollTargetAllowed(frost, hit)) return;
             // Nominal 50 Water; actor_apply_hit_feedback(15) (0x3686b90) is not ported.
-            ElementalBurst(hit, SpellRules.Water, 50, new Vec3(x, y, height), x, y, owner);
+            ElementalBurst(hit, SpellRules.Water, 50, new Vec3(x, y, height), x, y, owner, new Blow(0, 0, 0));   // it stands still
         }
     }
 }

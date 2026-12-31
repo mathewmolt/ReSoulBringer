@@ -49,6 +49,7 @@ namespace Soulbringer.Tests
             Assert.True(w.Widescreen);
             Assert.True(w.InputLocked());
             Assert.Equal("GAME OVER", w.Epilogue.Banner);
+            Assert.True(w.Drops.Shown);
             Run(2);
             string text = s.Messages.Current().Text;
             Assert.StartsWith("The character ", text);
@@ -58,22 +59,46 @@ namespace Soulbringer.Tests
         }
 
         [GameDataFact]
-        public void TheClickCountsOnlyAfterFiveSeconds()
+        public void TheScreenTurnsRedAndStays()
         {
             Palace();
             Fighter empress = s.Combat.Find("CEREBELLA");
             s.Combat.Damage(empress, empress.Hp, s.Combat.Hero);
-            Run(60);
-            w.DeathScreenClick();
-            Assert.False(w.GameOverDue());
-            for (int i = 0; i < 1000 && w.DeathScreen == 1; i++) Run(1);
-            Assert.Equal(2, w.DeathScreen);
-            Assert.False(w.GameOverDue());
-            w.DeathScreenClick();
-            Assert.True(w.GameOverDue());
-            w.GameOverDone();
+            Run(60 * 20);
+            Assert.True(Array.TrueForAll(w.Drops.Level, x => x == 1));
+            Assert.Equal(1, w.DeathScreen);
+            Assert.Equal("GAME OVER", w.Epilogue.Banner);
+            Assert.False(w.GameOver || w.GameOverDue());                 // no way to the title but the player's own
+            Assert.EndsWith("essential to your quest.", s.Messages.Current().Text.TrimEnd());    // none that asks for a click
+            Assert.True(QuickSave.Allowed(s, null));                     // F9
+            w.ResetForWorld();
+            Assert.Null(w.Epilogue.Banner);
+            Assert.False(w.Drops.Shown);
+        }
+
+        [GameDataFact]
+        public void TheHeroDyingTintsThePictureAndNothingElse()
+        {
+            Palace();
+            s.Combat.Damage(s.Combat.Hero, s.Combat.Hero.Hp, null);
+            Assert.True(w.Drops.Shown);
+            Assert.Equal("You have died.", s.Messages.Current().Text);
+            for (int i = 0; i < 60 * 10; i++) s.Tick(new MoveInput(), new CameraInput());
+            Assert.True(Array.TrueForAll(w.Drops.Level, x => x == 1));   // red, and it stays
+            Assert.False(w.GameOver || w.GameOverDue() || w.Widescreen);
             Assert.Equal(0, w.DeathScreen);
             Assert.Null(w.Epilogue.Banner);
+            w.ResetForWorld();                                           // a save is loaded
+            Assert.False(w.Drops.Shown);
+        }
+
+        [GameDataFact]
+        public void NoRedWithTheBloodOff()
+        {
+            Palace();
+            s.Combat.Blood = CombatSystem.BloodOff;
+            s.Combat.Damage(s.Combat.Hero, s.Combat.Hero.Hp, null);
+            Assert.False(w.Drops.Shown);
         }
 
         [GameDataFact]

@@ -1202,6 +1202,8 @@ namespace Soulbringer.Play
                     !(!Script.PlayerControl && hero.Task == ScriptTask.Move) &&
                     (move.Forward != 0 || move.Right != 0 || GroundClick.Active || WalkingTo || Pick != null))
                     hero.ReleaseToPlayer();   // keys / a click outside a vignette win over a leftover controller
+                if (hero != null && !hero.Busy() && (move.Forward != 0 || move.Right != 0 || GroundClick.Active))
+                    hero.Runs = false;   // his own steps end a SetWalkType. was: ai 0x100085e0, 0x100087e0
                 if (hero != null && hero.Busy())
                 {
                     move = hero.Drive(gameDt);

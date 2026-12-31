@@ -10,6 +10,7 @@ namespace Soulbringer.Scripting
     {
         public string Exit;           // the record walked to (FS_ELRIC_1)
         public string Point;          // where the person comes out (pALLIS_IN_HALL, in faith1)
+        public bool Run;              // the optional last word
         bool started;
 
         public override void Restart() { started = false; }
@@ -29,7 +30,7 @@ namespace Soulbringer.Scripting
                 return true;
             }
             started = true;
-            if (!w.StartTeleWalk(a, Exit, Point, false))
+            if (!w.StartTeleWalk(a, Exit, Point, Run, false))
                 return true;   // an unknown record or point: nothing to do
             a.TaskOwner = this;
             return false;

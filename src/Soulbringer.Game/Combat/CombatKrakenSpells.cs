@@ -220,7 +220,7 @@ namespace Soulbringer.Combat
                 int above = (int)(p.Height - (int)MagicGroundAt((int)p.X, (int)p.Y));
                 if (above >= 60 && above <= 120)
                     Play.Rand.Next();
-                ElementalBurst(hit, SpellRules.Earth, KrakenSpellDamage, new Vec3(p.X, p.Y, p.Height), p.X, p.Y, p.Owner);
+                ElementalBurst(hit, SpellRules.Earth, KrakenSpellDamage, new Vec3(p.X, p.Y, p.Height), p.X, p.Y, p.Owner, new Blow(p.Vx, p.Vy, p.Vz));
                 return true;
             }
             if ((int)(p.Height - (int)MagicGroundAt((int)p.X, (int)p.Y)) >= 0)

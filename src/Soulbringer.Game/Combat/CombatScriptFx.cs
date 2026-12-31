@@ -46,7 +46,7 @@ namespace Soulbringer.Combat
                     // fx_pool10k_cb54_missile_hit_damage25_burst_effect_c (0x474700)
                     Fighter hit = ScriptFxTouched(p, dt);
                     if (hit == null) continue;
-                    ElementalBurst(hit, SpellRules.Air, BeeSting, new Vec3(p.X, p.Y, p.Height), p.X, p.Y, null);
+                    ElementalBurst(hit, SpellRules.Air, BeeSting, new Vec3(p.X, p.Y, p.Height), p.X, p.Y, null, new Blow(p.Vx, p.Vy, p.Vz));
                     list.RemoveAt(i);
                     Particles.BeeDied(p);
                 }
@@ -85,7 +85,7 @@ namespace Soulbringer.Combat
             int loss = CombatMath.RangedLoss(Play.Rand, BeetleBite, hit.Speed, level, r0, r1, r2, 0.45f, 0.45f, 0.1f, out afterSpeed, BypassArmour);
             if (hit.IsHero)
                 WearArmour(kind, System.Math.Abs(afterSpeed) - System.Math.Abs(loss));
-            Damage(hit, loss, null, new Vec3(p.X, p.Y, p.Height));
+            Damage(hit, loss, null, new Vec3(p.X, p.Y, p.Height), false, new Blow(p.Vx, p.Vy, p.Vz));
             int size = (int)((long)Play.Rand.Next() * 10 / 32768) + 0x19;
             int cx = (int)((p.HomeX + p.X) * 0.5f), cy = (int)((p.HomeY + p.Y) * 0.5f);
             int jx = cx + (int)((long)Play.Rand.Next() * 20 / 32768) - 10;

@@ -198,7 +198,7 @@ namespace Soulbringer.Combat
             Fighter target = AreaBody(mx, my, p.Owner, MagicGroundAt((int)p.X0, (int)p.Y0));
             if (target == null)
                 return;
-            ElementalBurst(target, SpellRules.Fire, Soulbringer.World.OriginalBugFixes.LavaPoolDamage(OriginalLavaDamage, LavaPoolAmount), new Vec3(p.X0, p.Y0, p.Z), p.X0, p.Y0, p.Owner);
+            ElementalBurst(target, SpellRules.Fire, Soulbringer.World.OriginalBugFixes.LavaPoolDamage(OriginalLavaDamage, LavaPoolAmount), new Vec3(p.X0, p.Y0, p.Z), p.X0, p.Y0, p.Owner, new Blow(p.Vx, p.Vy, 0));
             p.Timer -= 200;
             p.HitActive = false;
         }

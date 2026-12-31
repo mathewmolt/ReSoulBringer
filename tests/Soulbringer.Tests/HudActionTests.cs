@@ -42,6 +42,21 @@ namespace Soulbringer.Tests
             return l;
         }
 
+        // Seen in the original on 2026-12-30: its first save's mace lies in a bag, and weapons handed out loose come before it.
+        [GameDataFact]
+        public void LooseItemsAreListedBeforeThoseInBags()
+        {
+            PlaySession s = StartEriv();
+            Item bag = Item.Create(s.Items.Find("backpack"), "", 1);
+            Assert.True(Inventory.AddInto(bag, Item.Create(s.Items.Find("mace"), "", 1)));
+            s.World.Player.Backpack[0] = bag;
+            s.World.Player.Backpack[1] = Item.Create(s.Items.Find("bladechain"), "", 1);
+            s.World.Player.Backpack[2] = Item.Create(s.Items.Find("katana"), "", 1);
+            Hud hud = BindHud(s);
+            hud.Items.SwitchMode(3, s.World.Player, s.Items, s.World.Flags);
+            Assert.Equal(new[] { "bladechain", "katana", "mace" }, hud.Items.List.ConvertAll(i => i.Def.Name));
+        }
+
         [GameDataFact]
         public void ListsFollowTheItemKinds()
         {

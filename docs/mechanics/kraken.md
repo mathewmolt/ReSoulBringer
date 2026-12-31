@@ -75,6 +75,5 @@ Fields: +4 state, +8 sector, +0xc choice, +0x10 timer (frames), +0x14 hits. +0x1
 
 ## Not ported
 
-- **Death scream:** the cinfo scream set "KK" (screams/KK) is not played. NPC death screams are not ported in general.
 - **Persistence:** the controller (save class 0x3f) isn't saved. When dune is loaded from a save, each kraken gets a fresh controller (`ScriptWorld.AdoptKrakens`).
 - **Ground fit:** non-humanoids are posed at the ground height under their origin, with no foot fitting.

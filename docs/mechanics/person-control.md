@@ -116,7 +116,9 @@ the controller first (`LookAtTurn MG_PATA P`) and re-issue the orders at the end
 | RunAwayFrom target | after running 2500 units away (ai 0x10022c20) | flee task ai 0x100223e0: +0x78 = 2500 x agent+0x1c (scale assumed 1); the original's up to 10 nav hops away from the source (jitter ~0.196) are a straight run in the rebuild; source re-polled every 5 s (not ported) |
 | AttackDemo, AttackDemo2, MeleeAttack(BLands), Static*, *AttackOnSight | when dead | the person turns hostile; CombatSystem's brain fights |
 | StaticMeleeAttack (+0x2e8, ai 0x10005940), StaticMeleeAttackBLands (+0x35c, ai 0x10005e10) | when dead | as MeleeAttack(BLands) with attack object +0x10 = 1: never steps, swings only at a target in reach (ai 0x10029940), still uses its ability rows (`Fighter.Static`) |
-| SynchronizeWith, PlayChopCapture, stance / notification controllers | at once | not modelled |
+| SynchronizeWith partner | when the partner has come to its own SynchronizeWith for this person; both go on together | ai vtable 0x1007d0ec (0x10017f20, 0x10017ef0), asked through a sequence for the entry under way (0x1000d5f0). Seen in the original on 2026-12-30 (faith): MG_PATA stood still for the 24 s the hero needed to come. mine.s AsmodeusSpeaks: three times toss and accept. `SynchronizeControl`; rebuild guard: a partner that is gone or has no order left ends the wait |
+| PlayChopCapture (lilith.s only) | after the strike | into the COMB1 stance, then that stance's first strike line (FEMALE AHL6, MALE AHL1) with whatever the hand holds; in the original the person stays in the stance (ai 0x1000b580 (actor, 1, 0), step 0x1001e2a0). Seen in the original on 2026-12-30: Lilith strikes with empty hands (`DrawSword` finds no held item) and waits for the fight like that. `ChopControl`: the clips of her own type, then back to standing (the rebuild stands and walks women with the male clips, whose COMB1 stance pulls her dress out of shape) |
+| stance / notification controllers | at once | not modelled |
 
 Filters (AddFilter modifiers): `CompletesOnSightOfPlayer` (+0x1bc), `CompletesOnDamaged` (+0x1b4: hp went down since
 the filter started), `CompletesOnScriptFlag f` (+0x29c), `Timeout t` (+0x1c0, game seconds), `DontGoFar d1 d2` /
@@ -236,10 +238,14 @@ shipped scripts' LookAtTurnFollow P on sight confirm it).
 ## F. Gaps
 
 The pathfind.tyy vertex graph is not used; the
-attack controllers all map to the one combat brain; stance / notification / synchronise controllers, `Follow`,
-`FreezeC`, `SetWalkType`, `swapmodel` are not modelled.
-`SetWalkType` has no effect on a `MoveC` / `MoveCDir` that follows it: those orders carry a mode of their own (none = walk)
-and the go-to task sets it at every step (game 0x5ca7f0, ai 0x10004730, 0x10020470). It matters for `Engage` and the like.
+attack controllers all map to the one combat brain; stance / notification controllers are not modelled.
+
+**Walk or run** (`SetWalkType person run|walk`, ai actor +0x44: 0 walk, 3 run; `ScriptActor.Runs`): `Engage`, `EngagePoint`
+and the wander go by it. A `MoveC` / `MoveCDir` / `MoveC_1tel` carries a mode of its own (its optional last word `run`, none =
+walk), sets it at every step and leaves it behind (game 0x5ca7f0, ai 0x10004730, 0x10020470). An attack order and the
+player's own steps set it back to walk (ai 0x10029940, 0x100085e0, 0x100087e0). Measured in the original on 2026-12-30
+(faith): 380..450 units a second walking, 780..890 running; the rebuild 410 and 830. Saved: `s_ai.sav` actor +0x44, and
+the pose flags of `s_rebuild.sav` (`PersonPose.Runs`). The rebuild takes a change from the next leg on, not mid-walk.
 
 ## G. Saving the controllers (rebuild choice)
 

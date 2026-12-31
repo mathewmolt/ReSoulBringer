@@ -138,11 +138,11 @@ slots 0..4; 1..0: the ten combo (sequence) slots; I / C / M / J inventory / char
 
 - `HudItems` (Game/Items): the six lists (`ModeKind`), per-list selection and slot, `Refresh` (every HUD frame: the
   inventory changes under it), `Step`, `SwitchMode`, `EntriesFor` (actions.dat `ForItemAll` / `ForSchool`, "#" labels
-  hidden, at most 16), `KindOf` (Consume / Key / Spell / Move / Other). Lists include the equipped items, the backpack
-  and containers.
+  hidden, at most 16), `KindOf` (Consume / Key / Spell / Move / Other). Lists hold the equipped items, the loose items
+  of the backpack, then those in its bags (0x41ae30: matching slots first, containers after).
 - `Hud`: the category button of the current list is lit; the selected item's 3D model in the top frame
-  (`ItemIcons`, as the inventory) with its stack count; slot labels from the entries (disabled grey, selected lit,
-  an armed action orange). Clicks: arrows, category buttons, action slots (`Activate`: select if enabled, then
+  (`ItemIcons`, as the inventory) with its stack count; slot labels from the entries in the original's three fonts
+  (0x41e910: the selected slot blue 5pxb, one that cannot be used 5pxx, the others 5pxy). Clicks: arrows, category buttons, action slots (`Activate`: select if enabled, then
   `Run`). `ui_try_select_slot`'s rule kept: empty/disabled slots are not selectable.
 - `HudActions.Run` (Game/Interaction), used by the HUD and the item info screen: consumables via `ItemUse` plus the
   event sound (`ItemUse.EventSound`, no delay; the item info screen's actions go the same way, so eating there
@@ -157,8 +157,19 @@ clip name (`RNMECA1 260`) looks like the event frame; the effect and sound are n
   the hero's effective magic is a blank disabled row (`HudEntry.Hidden`), spells merely lacking mana are greyed. Item
   specials whose handler is a spell's cast that spell (`Magic.ItemSpecials`, 2026-11-03): the fire sword's 400 Flame
   Strike = Fire Bolt 0x122 (handler 0x40a8f0, the code of 0x407530) and 401 Flaming Sword = 0x129 (0x40a910 -> 0x407c0c),
-  through the special's own clip, gated only by carrying the item (no attunement; cost 0). The other specials
-  (402..409) are listed and selectable but do nothing yet (see combat-magic.md). Scrolls now work through
+  through the special's own clip, gated only by carrying the item (no attunement; cost 0). Carrying means the 25 backpack
+  slots and their bags (0x418f18, +0x100), the same rule as for the moves; a drawn weapon stays there (the two hand discs of
+  the inventory screen take rings only, inventory.md). Their names in the column: Flame Strike and Flaming Sword
+  (firesword), Earth Strike (katana), Purify (mess4 = Galdobah, bloodmaster), Plague Strike (plaguemace), Soul Seeker and
+  Pathfinder (hexseekstaff), Heal and Fireball (lore_staff), Chain Strike (both blade chains). Since 2026-12-30 the others
+  too, each by its handler: 402 katana = Boulder 0x11e, 403 mess4 and 405 bloodmaster = Purify 0x144, 404 plaguemace =
+  Poison Bolt 0x13e, 406 / 407 hexseekstaff = Soul Seeker 0x133 / the Passage scroll's seekers (0x101, with 0x13f's
+  sounds), 408 / 409 lore_staff = Minor Heal 0x140 / Fireball 0x121; 410 ebladechain and 411 bladechain throw their ball
+  (combat-melee.md A9). A clicked special first takes its weapon in the hand and draws it (`HeroSpecialStarts`), as a
+  combo's row does; any other order meanwhile drops it. **Checked in the running original on 2026-12-30** (private copy,
+  genuine saves): all of these names stand first in their weapon's list; Chain Strike (both), Earth Strike, Fireball,
+  Purify and Plague Strike were used on enemies, each with the weapon drawn first. Flame Strike, Flaming Sword, Soul
+  Seeker, Pathfinder and Heal were seen in the list only. Scrolls now work through
   their authored animation release and script handlers (scrolls.md); flutes (A3) through the same cast path
   (`HudActionKind.Flute`, `CombatSystem.HeroUseFlute` / `ReleaseFlute`, `Items.FluteUse`: the clip, the tune at the
   start, the FLUTEn message at the release); wands too (`HudActionKind.Wand`, scrolls.md Wands); bombs remain listed.

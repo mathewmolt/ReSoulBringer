@@ -63,7 +63,7 @@ namespace Soulbringer.Magic
             Height = (float)(Height + (double)dt * Vz);
             Vz = (float)(Vz + (double)dt * Gravity);
             Age += dt;
-            if (ActionId == 0x104)
+            if (ActionId == 0x104 || ActionId == ItemSpecials.BlueChain || ActionId == ItemSpecials.YellowChain)
             {
                 // was: misc_obj_vel_steer_to_target (0x4f65f4). Original per-frame steering.
                 Vx = (float)((Vx + (TargetX - X) * 0.01) * 0.85);
@@ -72,10 +72,16 @@ namespace Soulbringer.Magic
             }
         }
 
-        // was: fx_missile_hits_obj (0x47cc98), including the broad scan's strict 150-unit test.
+        // was: fx_missile_hits_obj (0x47cc98)
         public bool Hits(Soulbringer.Combat.Fighter body, float ground, float dt, bool includeDead = false)
         {
-            if (body == Owner || (!includeDead && !body.Alive()) || Math.Abs((int)X - (int)body.Mover.X) >= 150 || Math.Abs((int)Y - (int)body.Mover.Y) >= 150)
+            return body != Owner && (includeDead || body.Alive()) && InBody(body, ground, dt);
+        }
+
+        // was: fx_missile_in_obj_body_cylinder, after the broad scan's strict 150-unit test
+        public bool InBody(Soulbringer.Combat.Fighter body, float ground, float dt)
+        {
+            if (Math.Abs((int)X - (int)body.Mover.X) >= 150 || Math.Abs((int)Y - (int)body.Mover.Y) >= 150)
                 return false;
             double dx = X - body.Mover.X, dy = Y - body.Mover.Y, z = Height;
             if (dx * dx + dy * dy > 2500)

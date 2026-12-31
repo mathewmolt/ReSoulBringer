@@ -18,6 +18,10 @@ namespace Soulbringer.Scripting
         // Advances the controller one tick; true once it has completed.
         public abstract bool Tick(ScriptWorld w, ScriptActor a, float dt);
 
+        // The entry that runs now (a sequence's current one).
+        // was: ai_obj_get_child_then_call_slot38 (ai 0x1000d5f0)
+        public virtual ScriptControl Running() { return this; }
+
         public virtual string Describe() { return GetType().Name; }
 
         // The progress a replay of the building commands cannot restore (ControlRecord.State; rebuild save choice).
@@ -60,6 +64,11 @@ namespace Soulbringer.Scripting
                 return true;
             Items[Current].Restart();
             return false;
+        }
+
+        public override ScriptControl Running()
+        {
+            return Current >= 0 && Current < Items.Count ? Items[Current].Running() : null;
         }
 
         public override void SaveState(List<float> s)
@@ -365,6 +374,7 @@ namespace Soulbringer.Scripting
         public bool Face, Run;
         public string Target;         // Engage: walk toward a person or point by name
         public float Within;          // stop this short of the target (Engage)
+        public bool SetsWalkType;     // MoveC / MoveCDir: Run becomes the person's way of walking (ScriptActor.Runs)
         bool started;
 
         public MoveControl(float x, float y, bool face, float heading, bool run)
@@ -430,7 +440,9 @@ namespace Soulbringer.Scripting
                 a.Stop();
                 return false;
             }
-            a.Run = Run;
+            if (SetsWalkType)
+                a.Runs = Run;
+            a.Run = Target != null ? a.Runs : Run;
             a.MoveTo(x, y, Face, h, w.Route(a, x, y, true));
             if (Target != null && !Face)
                 w.Chase(a, Target, Within);   // Engage, not EngagePoint
@@ -619,6 +631,50 @@ namespace Soulbringer.Scripting
         public override string Describe() { return "Capture(" + Clip + ")"; }
     }
 
+    // PlayChopCapture (lilith.s MeetLilithAgain only): into the first weapon stance (COMB1) and that stance's first
+    // strike, with whatever the hand holds. Seen in the original on 2026-12-30: Lilith strikes with empty hands (her
+    // DrawSword finds no held item) and waits for the fight in the stance.
+    // Rebuild: these clips are of the person's own type (Lilith: mcap/FEMALE); then back to standing, because persons
+    // stand and walk with the male clips, whose COMB1 stance pulls her dress out of shape.
+    // was: ai 0x1000b580 (actor, 1, 0) -> task step ai 0x1001e2a0
+    public class ChopControl : ScriptControl
+    {
+        const string Rest = "norm", Stance = "comb1";
+        MotionLibrary clips;
+        int step;
+
+        public override void Restart()
+        {
+            step = 0;
+        }
+
+        public override bool Tick(ScriptWorld w, ScriptActor a, float dt)
+        {
+            if (step > 0 && a.TaskOwner == this && a.Task != ScriptTask.None)
+                return false;
+            if (w.Engine.Skipping || !a.Anim.Library.IsHumanoid || step == 3 || (step > 0 && a.TaskOwner != this))
+                return true;
+            if (clips == null)
+            {
+                bool woman = a.Fighter != null && a.Fighter.Profile != null && a.Fighter.Profile.Ints[0] == 1;
+                clips = woman ? new MotionLibrary(w.Play.Files, "female") : a.Anim.Library;
+            }
+            string strike = clips.FirstStrike(Stance);
+            if (strike == null)
+                return true;
+            ClipRef clip = step == 0 ? clips.Resolve(Rest, Stance, false)
+                : step == 1 ? clips.Resolve(Stance, strike, false) : clips.Resolve(Stance, Rest, false);
+            if (clip == null)
+                return true;
+            step++;
+            a.PlayCapture(clip);
+            a.TaskOwner = this;
+            return false;
+        }
+
+        public override string Describe() { return "PlayChopCapture"; }
+    }
+
     // DelayControl a b: completes a + rand(0..b) AI seconds (game time) after it starts; a restart draws again.
     // was: ai_obj_init_pair (ai 0x10017e20), ai_rand_deadline_expired (ai 0x10017e40)
     public class DelayControl : ScriptControl
@@ -671,7 +727,37 @@ namespace Soulbringer.Scripting
         public override string Describe() { return "SetFlag(" + Flag + ")"; }
     }
 
-    // Controllers that complete at once in the rebuild (SynchronizeWith, PlayChopCapture ...).
+    // SynchronizeWith person partner: waits until the partner has come to its own SynchronizeWith for this person; then
+    // both go on (mine.s AsmodeusSpeaks: P tosses the ore as ASMODEUS holds out the hand).
+    // was: ai_trigger_poll_child_event (ai 0x10017f20), ai_obj_match_query_latch (ai 0x10017ef0)
+    public class SynchronizeControl : ScriptControl
+    {
+        public string Partner;
+        bool met;
+
+        public override void Restart() { met = false; }
+
+        public override bool Tick(ScriptWorld w, ScriptActor a, float dt)
+        {
+            ScriptActor p = w.Actor(Partner);
+            // Rebuild: a partner with nothing left to do never comes. The original would wait for good; here a wait cut
+            // short by the speech key can leave one of the two behind.
+            if (met || w.Engine.Skipping || p == null || p.Control == null || p.ControlDone)
+            {
+                met = false;
+                return true;
+            }
+            SynchronizeControl other = p.Control.Running() as SynchronizeControl;
+            if (other == null || !string.Equals(other.Partner, a.Name, StringComparison.OrdinalIgnoreCase))
+                return false;
+            other.met = true;
+            return true;
+        }
+
+        public override string Describe() { return "SynchronizeWith(" + Partner + ")"; }
+    }
+
+    // Controllers that complete at once in the rebuild (NotificationControl ...).
     public class DoneControl : ScriptControl
     {
         public string Name;
@@ -698,6 +784,7 @@ namespace Soulbringer.Scripting
             {
                 // a new attack controller: a MeleeAttack* person picks its foe afresh (CombatSystem.Enemy)
                 started = true;
+                a.Runs = false;   // ai_action55_update_build_approach_step_lists (ai 0x10029940) sets +0x44 to walk
                 a.Fighter.MeleeFoe = null;
                 a.Fighter.MeleeFoeDown = false;
                 a.Fighter.LastHitBy = null;
@@ -804,7 +891,7 @@ namespace Soulbringer.Scripting
             walkRoute = route;
             walkIndex = index;
             a.TaskOwner = this;
-            a.Run = false;
+            a.Run = a.Runs;
             a.Mover.Params.NoClip = false;
             a.MoveTo(x, y, false, a.Mover.Heading, route);
             a.RouteIndex = index;

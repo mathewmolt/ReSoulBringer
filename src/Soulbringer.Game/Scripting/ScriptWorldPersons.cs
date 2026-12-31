@@ -19,6 +19,7 @@ namespace Soulbringer.Scripting
             t.Add("UnLock", 2, CmdLock);
             t.Add("CanBeHit", 2, CmdCanBeHit);
             t.Add("CannotBeHit", 2, CmdCanBeHit);
+            t.Add("SetWalkType", 2, 3, CmdSetWalkType);
             t.Add("Follow", 2, 3, Direct);           // BuildControl "follow" -> FollowControl
             t.Add("EnableMover", 2, CmdEnableTeleport);   // the same misc_rect_record_mark_tx_by_name as EnableTeleport
             // script_handler_world_fx_sound_commands 0x5beb90
@@ -38,7 +39,7 @@ namespace Soulbringer.Scripting
         public static int PersonFlags(Fighter f)
         {
             return (f.Locked ? PersonPose.Locked : 0) | (f.CannotBeHit ? PersonPose.CannotBeHit : 0) |
-                (f.SuppressDamageNumbers ? PersonPose.Invisible : 0);
+                (f.SuppressDamageNumbers ? PersonPose.Invisible : 0) | (f.Actor != null && f.Actor.Runs ? PersonPose.Runs : 0);
         }
 
         public static void SetPersonFlags(Fighter f, int flags)
@@ -46,6 +47,10 @@ namespace Soulbringer.Scripting
             f.Locked = (flags & PersonPose.Locked) != 0;
             f.CannotBeHit = (flags & PersonPose.CannotBeHit) != 0;
             f.SuppressDamageNumbers = (flags & PersonPose.Invisible) != 0;
+            if ((flags & PersonPose.Runs) != 0)
+                ActorOf(f).Runs = true;
+            else if (f.Actor != null)
+                f.Actor.Runs = false;
         }
 
         // Lock / UnLock person: ai body flags +0x58 bit 0 (gfx_person_set_render_flag1_by_name 0x5f7938 -> ai slots
@@ -56,6 +61,17 @@ namespace Soulbringer.Scripting
             Fighter f = FindFighter(w[1]);
             if (f != null && !f.IsHero)
                 f.Locked = Is(w[0], "Lock");
+            return null;
+        }
+
+        // SetWalkType person [mode]: how the person walks from its next Engage, EngagePoint or wander leg on (ScriptActor.Runs).
+        // The scripts say only run and walk; the other words of misc_parse_movement_mode (0x5cb9d4) walk here, as after
+        // MoveC. was: gfx_obj_renderer_call_a0_by_name (0x5f76b8) -> ai_set_owner_id (ai 0x10053340)
+        ScriptWait CmdSetWalkType(string[] w)
+        {
+            ScriptActor a = Actor(w[1]);
+            if (a != null)
+                a.Runs = w.Length > 2 && Is(w[2], "run");
             return null;
         }
 

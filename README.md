@@ -17,9 +17,9 @@ levels have been visited.
 
 Known gaps compared with the original:
 
-- spells and other special actions in a combo are shown, but only weapon moves are carried out
-- the trail behind a swinging weapon is not drawn
-- enemies' cooldowns and attack state start afresh when a game is loaded
+- skeletons do not come apart, and the Blood option's Gore shows no severed limbs
+- women move with the men's movements
+- enemies' cooldowns and attack state, and timed effects, start afresh when a game is loaded
 - some script commands are simplified: [docs/mechanics/scripting-coverage.md](docs/mechanics/scripting-coverage.md)
 
 It is developed on Linux, where both playthroughs were made. The Windows version has been set up and tried on a real
@@ -56,6 +56,7 @@ files and saves are never changed.
 | All menus work with the keyboard | mouse only | NF-021 |
 | Smiths also repair what you are wearing | only what is in the backpack | NF-042 |
 | The spell Spot Item marks every item in view for ten seconds | a short burst of sparks | NF-045 |
+| When you die the picture turns red and stays, so you can load at once (F9) | a click, then the title screen | NF-046 |
 
 A few change the challenge: you cannot save in the middle of a fight (NF-037), and one late enemy is back at full
 health when you meet again (NF-044).

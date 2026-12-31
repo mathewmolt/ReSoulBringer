@@ -1541,6 +1541,7 @@ namespace Soulbringer.World
                 if (string.Equals(s.PersonsLevel, world.Level, StringComparison.OrdinalIgnoreCase))
                     s.PersonsLevel = null;
             }
+            s.Script.SetLevelScript(m.LevelName());
             m.LastTeleFlag = world.HideTeleportNames;
 
             ApplyPersons(world, s, originals);

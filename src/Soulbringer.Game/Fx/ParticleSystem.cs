@@ -122,7 +122,7 @@ namespace Soulbringer.Fx
                     (d.GroundKill && ground != null && (int)(p.Height - ground.GroundHeight((int)p.X, (int)p.Y)) < 0))
                 {
                     StakeBloodGround(p);
-                    VomitGround(p);
+                    ChildGround(p);
                     Particles.RemoveAt(i);
                     ScriptGroundDeath(p, ground);
                     if (d.Address == 0x4f39a0)
@@ -134,6 +134,8 @@ namespace Soulbringer.Fx
             UpdateFire(dt);
             UpdatePuzzle(dt);
             UpdateLockDoor(dt, ground);
+            UpdateFlashes(dt);
+            UpdateBladeChains(dt, ground);
             UpdateStatusEmitters(dt, ground);
             UpdatePulseLights(dt);
             for (int i = Emitters.Count - 1; i >= 0; i--) {

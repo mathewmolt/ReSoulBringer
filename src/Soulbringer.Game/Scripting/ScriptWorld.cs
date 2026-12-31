@@ -818,7 +818,7 @@ namespace Soulbringer.Scripting
                 return a;
             }
             float gx = tx - dx / d * dist, gy = ty - dy / d * dist;
-            a.Run = false;
+            a.Run = a.Runs;
             directed.Add(a);
             a.MoveTo(gx, gy, true, face, Route(a, gx, gy));
             a.EngageLine = (string[])w.Clone();   // an AddControl now waits for this walk (ScriptActor.AppendControl)
@@ -1289,13 +1289,13 @@ namespace Soulbringer.Scripting
         {
             ScriptActor a = Actor(w[1]);
             if (a != null)
-                StartTeleWalk(a, w[2], w[3], true);
+                StartTeleWalk(a, w[2], w[3], w.Length > 4 && Is(w[4], "run"), true);
             return null;
         }
 
         // The MoveC_1tel walk of `a` to the record `exitName`, then to `pointName`; false (nothing done) when either is
         // unknown. replaceSlot: the direct command (the controller slot is emptied and the walk is a directed one).
-        public bool StartTeleWalk(ScriptActor a, string exitName, string pointName, bool replaceSlot)
+        public bool StartTeleWalk(ScriptActor a, string exitName, string pointName, bool run, bool replaceSlot)
         {
             float x, y, h, tx, ty, th;
             if (!Where(exitName, out x, out y, out h))
@@ -1325,6 +1325,7 @@ namespace Soulbringer.Scripting
                 a.Journal = new List<ControlLine>();
                 directed.Add(a);
             }
+            a.Run = a.Runs = run;   // its own way of walking, as MoveC's (the last word of 0x5ca430)
             a.MoveTo(x, y, false, h, Route(a, x, y));
             a.TeleportAtEnd = true;
             // like MoveC, the walk passes through people and walls (person-control.md E): the hero standing in the
@@ -1701,7 +1702,7 @@ namespace Soulbringer.Scripting
                 case "movecdir":
                     if (n < 3 || !Where(w[k + 2], out x, out y, out h))
                         return null;
-                    return new MoveControl(x, y, Is(kw, "movecdir"), h, n >= 4 && Is(w[k + 3], "run"));
+                    return new MoveControl(x, y, Is(kw, "movecdir"), h, n >= 4 && Is(w[k + 3], "run")) { SetsWalkType = true };
                 case "follow":   // Follow person [target]: the 2-word form follows "P" (0x36971d0)
                     {
                         FollowControl fc = new FollowControl();
@@ -1792,6 +1793,7 @@ namespace Soulbringer.Scripting
                         TeleMoveControl tm = new TeleMoveControl();
                         tm.Exit = w[k + 2];
                         tm.Point = w[k + 3];
+                        tm.Run = n == 5 && Is(w[k + 4], "run");
                         return tm;
                     }
                 case "engage":
@@ -1839,7 +1841,15 @@ namespace Soulbringer.Scripting
                         return f;
                     }
                 case "synchronizewith":
+                    {
+                        if (n < 3)
+                            return null;
+                        SynchronizeControl s = new SynchronizeControl();
+                        s.Partner = w[k + 2];
+                        return s;
+                    }
                 case "playchopcapture":
+                    return new ChopControl();
                 case "notificationcontrol":
                 case "tostancecontrol":
                 case "toscriptstancecontrol":

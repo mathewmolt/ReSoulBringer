@@ -63,7 +63,14 @@ world-items.md A1 (loot rolls) and characters.md (skeleton). The player-defined 
      or +0x17c (a dodge); both switch the sweep off. A dodged swing plays out touching nobody. For a blocked one
      `ai_entity_process_timed_events (ai 0x10053b90)` reports weapon against weapon at the hit frame (+0x38): the clash
      below, then the recoil (A4).
-   - A contact also pushes the struck body (+0xfc, +0x100..+0x108, the sweep's vector scaled). Not ported.
+   - **The push.** Any contact (the arm's too, whatever becomes of the blow) shifts the struck person's upper body along the
+     sweep: +0x100..+0x108 = 0.01 x the speed of the middle of what touched it, in units per second of clip time
+     (+0x144 frames / 120), +0xfc = 1; a new contact replaces it. Humanoids only (body type +0x28). Each tick
+     `misc_vec3_div_by_pow_and_update` (ai 0x10002660) divides it by 2^dt: half is left after a second.
+     `ai_body_compute_joint_positions_on_ground` adds it to the points that the glance also turns (0x1007e250: head,
+     arms, held weapons). Interface slot 0x338 would set it from the game; no code in the exe uses that slot, so arrows and
+     spells push nobody. Rebuild: `CombatSystem.Push`, `HeroAnimator.Push`, `HitPushTests`; a broadsword's low swing
+     gives about 22 units.
    - So **shape and height come from the geometry alone**: a spider's segments lie within ~140 units of the ground,
      so only a blade sweeping that low touches it; a person higher up a slope has its segments lifted by the ground
      difference, so a low swing passes under it. No move choice by target height was found: NPCs play their macro
@@ -403,15 +410,27 @@ hp loss = trunc(c0 + c1 + c2)                                                   
   ChangeProfileToNotDestiny). Letterbox, message queue emptied, interpreter abort flag 0x100, camera on the body with a slow
   roll (+0.006135 a tick), "GAME OVER" (pan214) at a quarter of the height, pan216 / pan217 (sex 0) or pan218 / pan219
   (sex 1) with the name; after 5 s pan220 waits for the left button, then noise fills the screen and the title follows.
-  Rebuild (since 2026-12-29): `ScriptWorld.EssentialDeath.cs`, `EssentialDeathTests`; no noise pattern, the hero's controls are
-  off meanwhile, no saving (F9 and Load work). Not modelled: the hover-name colour (0x555140).
+  Rebuild (since 2026-12-29): `ScriptWorld.EssentialDeath.cs`, `EssentialDeathTests`; the hero's controls are off meanwhile, no
+  saving. The screen stays until the player loads a save (F9) or opens the menu (Esc); the click and the way to the title
+  are left out on purpose (2026-12-31, below). Not modelled: the hover-name colour (0x555140).
+- **The red drops when the game is lost (0x456650 states 3..6, 0x456df0, 0x4573b0).** Original: the hero's own death (0x455f4c ->
+  0x456450) leads to the same GAME OVER screen with pan215; after the click 639 columns run down between the letterbox bars, each
+  by rate / 300 of the way a 30 ms tick; rate = 4.00 .. 13.99 at random, then six times smoothed with (1/4, 1/2, 1/4), zeros
+  outside the table, so the outermost columns are the slowest. First red ones (page 71, tile at 186,146), half see-through, then
+  black ones over them (page 77, 250,1), then the title. With Blood "Off" (0x357dbcc = 0) only the black ones. Seen there on
+  2026-12-30 (red about 2.1 s); its 256 colours turn the tint brown and pink in places, the rebuild's does not.
+  **Rebuild (NF-046, 2026-12-31):** the red drops alone, at once, when the hero or a character of destiny dies;
+  the picture then stays red and the game stays there: the player knows Esc and F9. The hero's death keeps its message
+  "You have died.". **Left out on purpose, not gaps:** the black drops, the click and the title after it, and the sound the original plays at game over (a switch in the
+  options may bring it later). `DeathDrops`, `DeathDropsTests`.
 
 - **Damage handling** is in `combat_apply_hp_delta_to_obj (0x45e1ac)`.
   - It calls AI vtbl+0xa4, the hit reaction. ai.dll chooses the clip (not traced). The male sets have no hit
     clips; ai.dll wobbles the body (animation.md A7).
-  - A pain voice can play (`snd_ouch_pick_sfx_for_damage` 0x46a088).
+  - A pain voice can play (A6b).
   - Blood bursts appear for blood types 1..5.
 - **Death.**
+  - The death cry is A6b.
   - Death dispatch depends on archetype death_type and renderer result (0x45e1ac). Type 0 result 0 selects indices 7/5, result -1/1/3 selects 0/3/4/6, result 2 selects 3/2, result 4 has its own random range, otherwise index 0. Types 1/2/4 use index 0, type 5 has a separate voice path; type 3 is immune at entry. The player uses a separate result switch (0x455f4c). The rebuild's unrestricted NORM fall1..8 is a simplification pending renderer-result support.
   - NPC death drops inventory in 0x45e1ac; the player death helper is 0x455f4c. The loot was rolled when
     the person was created (world-items.md A1).
@@ -423,7 +442,33 @@ hp loss = trunc(c0 + c1 + c2)                                                   
     variants {8,5,7,7,5, 6,3,7,3,5, 6,4,5,5,4} from 0x215 / 0x21d / 0x222 / 0x229 / 0x230 / 0x235 / ... /
     0x261. The target kind is cinfo +0x30 mapped 0→2, 1→3, 2→4, 3→1, 4→0.
   - Clash: 0x265..0x27e.
-- **Effects** (not ported): weapon trails (`fx_actor_enable_weapon_trail` 0x41baa4) and floating damage numbers.
+- **Effects:** blood (A8), weapon trails (A9), damage numbers (floating-numbers.md).
+
+### A6b. Pain and death cries
+
+The voice is cinfo +0xb4, the token before the dead reaction ("ML", "FS", the hero's "DH1"; "#" none): the recordings in
+`data/wavs/screams/<voice>/{short,long,death}/` (37 voices, 503 files; loaded by 0x6749f0). "MG" (two women) has no folder,
+so they are silent. Both cries play at the person's place at volume 1 (0x5a26a0).
+
+- **Pain** (`snd_ouch_pick_sfx_for_damage` 0x46a088, from 0x45e1ac when the person survives the loss; the hero too). The
+  measure is loss / the **archetype's** full health (+0x54), not the person's own: for the hero that is always 100.
+
+  | Loss | Chance | Recording |
+  |---|---|---|
+  | under 0.15 | none | |
+  | 0.15 up to 0.3 | 1 in 3 | a random short one |
+  | 0.3 and more | 1 in 2 | a random long one; short if the voice has no long ones |
+
+  Who cries is put in a list (0x202f730) and does not cry again while that file still sounds (`0x584764`, each frame).
+- **Death** (`misc_obj_pick_random_voice_set_entry` 0x469ef4 in 0x45e1ac, 0x455f4c for the hero): a random death recording,
+  always, also over a pain cry. The number is drawn before the body drops its things.
+- **Silent deaths:** archetypes with cinfo +0x34 set (the 12 skeletons; death type 0) fall to pieces: `fx_spawn_hit_effects`
+  (0x45ff3c) returns 4 or 0 before it looks at anything else, and those two results have no voice. The three death
+  recordings of their voice "SK" are therefore never heard from them. With the Blood option on "Gore" a person who loses the
+  head (result 0) is silent too; the rebuild has no bodies in pieces, so there everybody else is heard.
+- KillC and RemoveC make no cry.
+
+Rebuild: `CombatCries.cs`, `VoiceSets.cs`, `CryTests`. Without sound no number is drawn.
 
 ### A7. NPCs: archetype, macro, attack on sight
 
@@ -459,6 +504,94 @@ hp loss = trunc(c0 + c1 + c2)                                                   
 - Shared approach distance is traced as 407 (+15); the sight rule is in person-control.md C; controller-specific pauses remain **not traced**. Leads:
   `ai_vtbl_1007e01c_slot_4_pick_request_by_target_distance` (ai 0x1002dcf0) and
   `slot_6_queue_s328_action_on_cooldown` (ai 0x1002e190).
+
+### A8. Blood
+
+- **How much.** One burst for each full fifth of the person's own full health that the blow takes: trunc(loss / (hp_max x 0.2)),
+  the constant a double (0x367b758, 0x367bad0). On "Normal" that is halved, rounded down; then at most 5. So on Normal a blow
+  under 40% of the full health draws nothing.
+- **Which.** The blood type is cinfo +0x2c (`Ints[3]`; GameObj +0x39, 0x613ff0):
+
+  | Type | Who | Burst | Art (30x30 on page 91, type 1 32x32 on page 88) |
+  |---|---|---|---|
+  | 0 | Lightstealer, three corpses | none | |
+  | 1 | most men and women | large | (128,64) red; option Off: **small**, 0x3557a64 (65,193) brown splinters |
+  | 2 | zombies, spiders, the Kraken | large | 0x3557a88 (97,193) green |
+  | 3 | demons | large | 0x3557aac (129,193) black |
+  | 4 | the 12 skeletons | small | 0x3557ad0 (161,193) |
+  | 5 | statues, golems | large | 0x3557af4 (193,193) |
+
+  **The art of 4 and 5 is an original mistake, kept:** bone and stone splinters are painted at (129,225) and (161,225), but the
+  records (filled at 0x68591c, 0x68593f) name (161,193) and (193,193), where two skulls lie. Skeletons and statues throw
+  pieces of those pictures.
+- **The option** (0x357dbcc) is the first number of soul.opt (0x6b80ec): 0 Off, 1 Normal (the default in `.data`), 2 Gore; the
+  options screen (0x447020) steps through them; copied by 0x41e900 and 0x4204f0. "Off" only changes type 1; the other types
+  bleed on, and unhalved.
+- **Who and when.** 0x45e1ac draws it when the person survives. A last blow goes through 0x45fe8c to `fx_spawn_hit_effects`
+  (0x45ff3c), same numbers, but not for bodies that are no humans (ctype.txt `ishumanoid` 0: spiders, the Kraken) and not for
+  archetypes that fall to pieces (cinfo +0x34, the skeletons). Never the hero.
+- **Only from a blow:** the damage call must bring a place and a movement. Those do: weapons (the middle of the blade's two
+  ends, now - last, per second of clip time: ai 0x10002490), the flaming weapon, arrows, bolts, missile spells, bees, beetles,
+  the wave, the scorch strip, lava, frost, the elemental glyph. Area blasts, bombs, poison, scripts and the Kraken's slam
+  pass none (0x457f28, 0x459448, 0x459c48, 0x45a438, 0x45ac40, 0x45b3f8, 0x480ce8, 0x5b38f8).
+- **Large burst** (`fx_pool10k_spawn_burst` 0x45ec3c): one drop flying **back against the blow** (- movement + -2..2 an axis, at
+  most 32 a unit; size 10..24) and 10 around it (+-32, speed -4..4, size below the first's), gravity -2. The first leaves a
+  drop behind each update (0x4f66c0, gravity -1). Every one marks the ground (0x4f5c60): 1.5 x its size, growing for 50
+  units, then shrinking away.
+- **Small burst** (`_burst_small` 0x45f3cc): the same with size 5..14 and 20 drops; no trail, no marks.
+
+Rebuild: `CombatBlood.cs` (`SpillBlood`, one line in `Damage`), `Blow.cs`, `BloodParticles.cs`, `BloodArt.cs`;
+`CombatSystem.Blood` follows `GameSettings.Blood` each frame. The Hex stake's burst (deaths-recollection.md) shares the code.
+**Not ported:** the pieces of a skeleton, and what "Gore" adds to a last blow (severed limbs, fountains: the rest of 0x45ff3c).
+Differences: the drops are not lit by the light grid; the first drop's trail follows the 60 Hz tick (original: each frame).
+
+### A9. Weapon trails
+
+- **When.** ai.dll puts the events "B<action>" at the start and "E<action>" at the end of every weapon move's clip
+  (ai 0x1002b140, 0x10029940, fired by 0x10053b90; an interrupted clip still fires its E, 0x100541a0). The game's handler
+  (0x530b10 -> `spell_play_cast_effects_from_str` 0x4180c0) turns B into `fx_actor_enable_weapon_trail` (0x41baa4) and E into
+  `ai_entry_remove_by_id` (0x68a330); death and level load remove it too. So the trail lives for the whole attack, for the hero
+  and for everybody else.
+- **What.** obj.dat +0xec picture, +0xf0 / +0xf4 the stretch of the weapon limb (points 30 -> 29) it covers (0x56250c;
+  `ItemDef.IntEC`, `FloatF0`, `FloatF4`). The table holds 50 (0x2094a9c, 0x244 bytes each).
+
+  | Picture (page 72, 127x31 at ((n & 1) x 128, n / 2 x 32)) | Weapons |
+  |---|---|
+  | -1 none | bows, crossbows, the spade |
+  | 0 orange | club |
+  | 1 white edge | spears, halberd |
+  | 2 two white edges | staffs (0.2 to 0.8) |
+  | 3 blue | toothsword |
+  | 4 white | most swords (0.1 to the tip), axes, hammers, the mace (their heads only) |
+  | 5 red | firesword, blooddrinker; every item without an entry of its own (0 to 1) |
+  | 6 green | plaguemace, plastic_sword |
+  | 7 pale violet | acrimon, katana, fayrapier, execblade, ahammer |
+  | 8, 9 | bladechain, ebladechain: a ball on a chain instead, below |
+
+- **How.** Each frame (0x4df360) the two points are noted if they moved, 20 at most. Drawn (0x4def90, 0x4df69c, 0x42c730,
+  additive) are the pieces between notes younger than 0.125 s of game time (0.083 s real), one fewer than there are such
+  notes; the picture is stretched over all of them, its left end at the blade.
+- **Blade chains** (0x5661f4 yellow, 0x566304 blue): for 50 units a turning spiked ball (page 72, six frames of 40x40 at
+  (1 + 41n, 169) or (.., 128), size 30) flies out along the weapon limb and back (0x569880), never below the ground + 1. While
+  it is drawn it lays links toward the hand, one for each 60 units begun (0x569610 rings, page 91 (184,96); 0x569330 sparks, page 87
+  (26n, 234)), which last one frame.
+- **Their specials** (actions.dat 410 ebladechain 0x5a947c, 411 bladechain 0x5a92ac) throw the same ball, with the same links.
+  The ball first swings once as in a normal attack (0x4180c0: ids above 0x199 start the weapon's trail; no other special does).
+  It starts at rest in the hand (point 9) and steers to the ground at the target + 100 (0x4f65f0: each frame the speed gains
+  0.01 of the way left and keeps 0.85 of itself). It passes through walls. The first living person it meets, other than the
+  thrower, takes 100 (blue) or 50 (yellow) Air damage (0x5aa0c0 / 0x5a9650, 0x45923c) and the ball turns back; after 70
+  units without a hit it turns back with another 70 (0x5aa930 / 0x5a9ec0). It ends when the thrower is the first body it is in,
+  or when its time is up: after a hit at fighting distance (407) the rest of the 70 units is just too short for the way back.
+
+Rebuild: `CombatTrails.cs` (one line in `StartAttack`, one in `AfterHero`), `WeaponTrail.cs`, `BladeChain.cs`,
+`BladeChainParticles.cs`, `SpellRenderer.DrawTrail`; the specials `CombatChains.cs`, `ThrownChain.cs`. Differences: notes are taken at the 60 Hz tick (original: each frame), and
+the hero is drawn between two ticks, so a trail can stand up to one tick beside the blade. Somebody
+without a weapon would get picture 5 over the whole limb (kept, but in the rebuild nobody strikes without a weapon item).
+
+Pictures: `sbtool shot stemple 11200 8200 1150 --melee-fx <weapon> --fx-stage swing|hit --melee-ticks <n>
+[--melee-share <percent of the victim's health>] [--victim <archetype>] [--blood 0|1|2] --yaw 0 --dist 800 --pitch 25`.
+The two chains' specials were compared with the running original on 2026-12-30 (same save, same clicks: same course, same
+experience); the trails and the blood were not. Tests: `CombatVisualsTests`, `WeaponSpecialTests`.
 
 ## B. The rebuild
 
@@ -521,7 +654,8 @@ Drawing: `CombatRenderer` (platform). Animation: `HeroAnimator`'s action layer (
 - **Hand-off.** Each move starts on the tick its predecessor ended (lead 0).
 - **Combos.** `CombatSystem.Combos[0..9]` hold lists of move ids, edited on the combo screen
   ([combo-screen.md](combo-screen.md)); Ctrl+1..0 or a HUD sequence slot runs one (`HeroRunCombo`: needs a target,
-  as the original). The console command `combo` runs a list directly.
+  as the original). The console command `combo` runs a list directly. Rows that are not weapon moves (spells, items,
+  arrows) wait in the same queue and are done by `HeroCastRow` when they reach its head (combo-screen.md A5b).
 
 ### B4. Controls (NF-016 Q draw/sheathe, NF-017 key remap; defaults; all bindings are data and remappable later)
 
@@ -646,12 +780,10 @@ The HUD's target bar and name show the hero's selected target.
 
 ### B8. Gaps
 
-- The push a contact gives the struck body (A1.3).
 - Hit-reaction clips and wobble.
-- Blood and weapon trails.
-- Pain and death voices (the voice sets of cinfo "ML" ...).
+- Bodies that come apart (A8): the skeletons', and the severed limbs of the Blood option's "Gore".
 - The weapon shown on the back while sheathed (between an undraw and the next draw; NORM clips hold 29/30 in the hand).
-- Specials 400..0x19b and the variant handlers (mess*, bloodmaster extra damage, sparks).
+- The variant handlers (mess*, bloodmaster extra damage, sparks).
 - Female/F1H moves.
 - Original sequence slots from saves (MACSTART).
 - The ai.dll controller values and approach logic: the approach range is traced as 407 (+15); the collision radius

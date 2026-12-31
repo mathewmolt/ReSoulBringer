@@ -164,6 +164,7 @@ namespace Soulbringer.World
             n.Flags = (p.Frozen ? 1u : 0) | (good ? 4u : 0) | (a.Ints[6] != 0 ? 0x10u : 0);
             if ((p.ScriptFlags & Soulbringer.Scripting.PersonPose.CannotBeHit) != 0)
                 n.Flags |= 2;
+            n.Runs = (p.ScriptFlags & Soulbringer.Scripting.PersonPose.Runs) != 0;
             if (!Move(n, t, p, Mcap(p), p.Dead && a.Numbers[3] != 0))
             {
                 why = "no motion for it, character type " + model.Type;

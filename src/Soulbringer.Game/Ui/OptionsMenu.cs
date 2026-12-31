@@ -123,8 +123,16 @@ namespace Soulbringer.Ui
             return e;
         }
 
+        // The display rows follow a change made with a key while the screen is open (F11, F4).
+        public void ShowDisplay()
+        {
+            Find("fullscreen").Value = Settings.Fullscreen ? 1 : 0;
+            Find("retro").Value = Settings.RetroMode;
+        }
+
         void Apply(MenuItem m)
         {
+            Settings.ThisRun.Remove(m.Id);   // the player's own choice from here on: saved
             switch (m.Id)
             {
                 case "tooltips": Settings.ToolTips = m.Value == 1; break;

@@ -493,7 +493,11 @@ namespace Soulbringer.Combat
         public bool Enqueue(Fighter f, int id)
         {
             if (f == Hero)
+            {
+                if (HeroComboOn)
+                    f.Queue.Clear();   // one clicked move replaces the whole combo (0x4168cc: a new order at ai +0x130)
                 HeroComboStop();
+            }
             if (f.Queue.Count >= QueueLength)
                 f.Queue.RemoveAt(f.Queue.Count - 1); // NF-008: the newest click replaces the waiting one
             f.Queue.Add(id);
@@ -503,7 +507,7 @@ namespace Soulbringer.Combat
         // A combo (sequence slot): its moves replace the queue, as the original sends a slot's whole list.
         // loopRow = the record's +0x200 (-1 none): after the last row the player jumps back to it, so rows
         // loopRow..end repeat until another order replaces the combo (combo-screen.md A5a). Rows are checked only
-        // when they reach the head (HeroWeaponForHead), as ai 0x1004ecf0 checks each row when it gets to it.
+        // when they reach the head (HeroWeaponForHead, HeroCastRow), as ai 0x1004ecf0 checks each row when it gets to it.
         // was: spell_cast_sequence_slot (0x416b44) -> ai.dll 0x1000af80 (+0x19c), player ai 0x1004ecf0
         public bool HeroCombo(List<int> moves, int loopRow = -1)
         {
@@ -511,17 +515,21 @@ namespace Soulbringer.Combat
             if (!Hero.Alive() || moves == null || moves.Count == 0)
                 return false;
             Hero.Queue.Clear();
+            bool any = false;
             foreach (int id in moves)
             {
-                if (Moves.Find(id) == null)
-                    continue;   // spell / special rows: not run yet (A5a: the original casts them)
+                any |= IsCastRow(id) || Moves.Find(id) != null;
                 if (Hero.Weapon == null)
                     Hero.Weapon = ComboRowWeapon(id);
                 Hero.Queue.Add(id);   // a combo may be longer than the click buffer (the original takes up to 15)
             }
-            if (Hero.Queue.Count == 0)
+            if (!any)
+            {
+                Hero.Queue.Clear();
                 return false;
+            }
             HeroComboOn = true;
+            heroComboRows = moves.Count;
             Soulbringer.Play.PlayEvents.Emit("combo", moves.Count.ToString(System.Globalization.CultureInfo.InvariantCulture), loopRow >= 0 ? "loop" : null);
             heroComboTarget = Hero.Target;
             heroComboTargetName = Hero.Target != null ? Hero.Target.Name : null;
@@ -554,6 +562,8 @@ namespace Soulbringer.Combat
             HeroLoopMoves = null;
             heroComboTarget = null;
             heroComboTargetName = null;
+            heroSpecial = null;
+            HeroComboRowsEnd();
         }
 
         // The order's target, looked up every update as ai 0x10029940 does (ai_lookup_entry_for_current_context
@@ -605,7 +615,9 @@ namespace Soulbringer.Combat
             if (Hero.Queue.Count == 0)
             {
                 Hero.Queue.AddRange(HeroLoopMoves);
-                Soulbringer.Play.PlayEvents.Emit("combo_loop");
+                if (heroComboRan)   // a list of rows that all fail wraps every few ticks
+                    Soulbringer.Play.PlayEvents.Emit("combo_loop");
+                heroComboRan = false;
             }
             return false;
         }
@@ -618,7 +630,10 @@ namespace Soulbringer.Combat
         {
             if (Hero == null || Hero.Target == null || Combos == null || slot < 0 || slot >= Combos.Length)
                 return false;
-            return HeroCombo(Combos[slot], ComboLoopRow != null ? ComboLoopRow(slot) : -1);
+            if (!HeroCombo(Combos[slot], ComboLoopRow != null ? ComboLoopRow(slot) : -1))
+                return false;
+            HeroComboItems(slot);
+            return true;
         }
 
         // The queue head's weapon (a sequence row carries its own weapon, spell_cast_sequence_slot +0x244/+0x254):
@@ -629,8 +644,8 @@ namespace Soulbringer.Combat
             while (Hero.Queue.Count > 0)
             {
                 int id = Hero.Queue[0];
-                if (RangedActions.IsRanged(id))
-                    return;
+                if (HeroComboOn && IsCastRow(id))
+                    return;   // HeroCastRow does it; one left over by a replaced combo is dropped here
                 MeleeMove m = Moves.Find(id);
                 Item w = m != null ? HeroItemFor(m.Def.Item) : null;
                 if (w == null)
@@ -856,6 +871,7 @@ namespace Soulbringer.Combat
             }
             After(Hero);
             TickContacts();
+            TickTrails();
             SyncHeldItem();
             TickSickman();
             if (Hero.IsHero)
@@ -874,7 +890,8 @@ namespace Soulbringer.Combat
             {
                 // dropped, sold or broken
                 Hero.Weapon = null;
-                Hero.Queue.Clear();
+                if (!ComboBombThrown())
+                    Hero.Queue.Clear();
                 if (Hero.Drawn && !Hero.Busy())
                 {
                     Hero.Drawn = false;
@@ -914,25 +931,24 @@ namespace Soulbringer.Combat
                 return;
             if (f.IsHero)
             {
+                if (HeroSpecialStarts())
+                    return;
                 if (HeroComboStep())
                     return;   // the combo's target is not found: idle (ai 0x10029940 starts no row)
                 HeroWeaponForHead();
+                if (HeroCastRow())
+                    return;
             }
             if (f.Queue.Count == 0 || f.Weapon == null)
                 return;
-            if (!f.Drawn || f.Set != Moves.SetOf(f.Weapon.Def.Name))
-            {
-                if (f.Drawn)
-                    StartUndraw(f);
-                else
-                    StartDraw(f);
+            if (ChangesWeapon(f) || TakesStanceAgain(f))
                 return;
-            }
             if (f.IsHero && HeroStepsInFirst(dt))
                 return;   // HeroInput steps to this move's standoff, then it starts
             f.SpacingWaited = 0;
             int id = f.Queue[0];
             f.Queue.RemoveAt(0);
+            heroComboRan |= f.IsHero;
             StartAttack(f, id);
         }
 
@@ -986,6 +1002,7 @@ namespace Soulbringer.Combat
                 f.Mover.Heading = AnimationPlayer.NormalizeAngle(PlayerMover.HeadingOf(f.Target.Mover.X - f.Mover.X, f.Target.Mover.Y - f.Mover.Y) + StanceAngle(f));
             PlayCombatClip(f, Motion.Resolve(m.Set, m.Entry.Clip, false), m.Entry.Hit, f.AttackRate, f.Target);
             SwingSound(f);
+            StartTrail(f);
         }
 
         // (v - 10) / 60 within 0..1, the combat and speed shares of the clip rates (ai 0x1007decc, 0x1007dec8)
@@ -1262,7 +1279,7 @@ namespace Soulbringer.Combat
         // cameraYaw: the yaw the hero's mover reads its input in (the step in is turned into that frame).
         public MoveInput HeroInput(MoveInput move, float dt, float cameraYaw)
         {
-            if (move.Forward != 0 || move.Right != 0)
+            if (move.Forward != 0 || move.Right != 0 || HeroComboAwaitsClick())
                 return move;
             Face(Hero, dt);
             if (!Hero.Drawn || RangedActions.First(Hero.Weapon) >= 0)
@@ -1381,7 +1398,7 @@ namespace Soulbringer.Combat
             if (t.IsHero)
                 WearArmour(kind, Math.Abs(afterSpeed) - Math.Abs(loss));
             Log.Add(a.Name + " " + m.Id + " hits " + t.Name + (t == a.Target ? "" : " (not its target)") + " for " + loss + " (total " + total + ", kind " + kind + ", part " + part + ", " + (int)Distance(a, t) + " units)");
-            Damage(t, loss, a, LastContact);
+            Damage(t, loss, a, LastContact, false, LastBlow);
             WeaponEnchantHit(a, t);
             ArchetypeBonusHit(a, t, m.Id);
         }
@@ -1497,7 +1514,7 @@ namespace Soulbringer.Combat
                 !healing && target.SuppressDamageNumbers);
         }
 
-        public void Damage(Fighter t, int loss, Fighter from, Soulbringer.Maths.Vec3 position, bool creditExperience = false)
+        public void Damage(Fighter t, int loss, Fighter from, Soulbringer.Maths.Vec3 position, bool creditExperience = false, Blow blow = null)
         {
             if (t.Alive())
                 ShowNumber(t, -loss, position, false);
@@ -1530,6 +1547,7 @@ namespace Soulbringer.Combat
             t.Hp = Math.Max(0, t.Hp - loss);
             if (t.Hp == 0 && Play.Script != null && Play.Script.SkornOutlives(t))
                 t.Hp = 1;   // OB-031
+            SpillBlood(t, loss, position, blow);
             if (t.IsHero)
                 Play.World.Hp = t.Hp;
             if (t.Hp == 0)
@@ -1547,6 +1565,7 @@ namespace Soulbringer.Combat
             }
             if (loss <= 0)
                 return;
+            PainCry(t, loss);
             // The original's hit call (renderer vtbl+0xa4 = ai 0x10006e50) only pokes the controller at actor+0x130
             // (slot +0x34: a no-op, or a flag on some move tasks) and logs a timed "P" record; it plays no clip and
             // does not stop the hero. So traps, spell barrages and blows never lock the hero's movement or actions.
@@ -1592,6 +1611,7 @@ namespace Soulbringer.Combat
         void Die(Fighter t)
         {
             t.Dead = true;
+            DeathCry(t);
             if (t.IsHero) Soulbringer.Play.PlayEvents.Emit("death", Play.Level != null ? Play.Level.Directory : null);
             else Soulbringer.Play.PlayEvents.Emit("kill", t.Name, Play.Level != null ? Play.Level.Directory : null);
             t.Ranged = null;

@@ -123,7 +123,7 @@ rebuild); then `snd_play_footstep_at_pos_if_near` (0x534b28): culled by `gfx_pos
 ### Volume settings
 
 Options sliders 0..10, both default 10: music 0x6b86c0, effects 0x6b86bc. Rebuild: `AudioSettings`
-(`SB_MUSIC`/`SB_EFFECTS` env in the host; `SB_NO_AUDIO=1` disables sound).
+(set from the options, kept in `options.ini`; `SB_MUSIC`/`SB_EFFECTS` 0..10 for one run; `SB_NO_AUDIO=1` disables sound).
 
 ## eriv
 
@@ -149,5 +149,5 @@ not played yet.
 - Area loops also start on arrival (the original only starts them on a region *change* after the first frame;
   presumably a level-entry path covers it — not traced).
 - Pan is a stereo approximation of DS3D (dot product with the camera's right vector); no HRTF, no Doppler.
-- Not yet: EAX reverb (`Environment` is tracked only), indexed sounds (combat/UI), screams, speech, door sounds,
+- Not yet: EAX reverb (`Environment` is tracked only), indexed sounds (combat/UI), speech, door sounds,
   script SFX commands.

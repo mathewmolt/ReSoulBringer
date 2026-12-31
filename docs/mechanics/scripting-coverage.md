@@ -228,7 +228,7 @@ forms used by the eriv chain.
 | MessagesOff | 1 | 58 | 0x5beb90 | common, demo, eriv, faith, faith1, market +8 | yes |
 | MessagesOn | 1 | 58 | 0x5beb90 | common, demo, eriv, faith, faith1, market +8 | yes |
 | MoveC_1tel | 4 | 27 | 0x5c4130 | barrowin, blood, eriv, faith, jake, market +2 | yes |
-| MoveC_1Tel | 5 | 10 | 0x5c4130 | blood, diamond |  |
+| MoveC_1Tel | 5 | 10 | 0x5c4130 | blood, diamond | yes (last word `run`) |
 | MoveCDir | 3 | 292 | 0x5c4130 | altomb4, barrowin, blands, blood, constep, diamond +31 | yes |
 | MoveCDir | 4 | 6 | 0x5c4130 | dhex2, diamond, gthor, nforest |  |
 | MoveDove | 3 | 12 | 0x5eb490 | emoors, obelisk |  |
@@ -405,16 +405,16 @@ for original addresses, triggers, collision, electrical effects, sounds and save
 | MeleeAttack | 2 | 40 | 0x5c4130 | blood, efens, faith, gthor, manorint, market1 +3 | ai.dll character controller: not modelled (only AddControl SetScriptFlagControl / DelayControl / TDCapture and the fighters' RestrictedWanderButAttackOnSight brain exist) |
 | MeleeAttackBLands | 2 | 59 | 0x5c4130 | blands, blood, efens | ai.dll character controller: not modelled (only AddControl SetScriptFlagControl / DelayControl / TDCapture and the fighters' RestrictedWanderButAttackOnSight brain exist) |
 | NormalDamageNA | 3 | 26 | 0x5beb90 | blood, constep, faith, gthor, msewer, ravcar +2 | person stats / damage from scripts: not modelled |
-| PlayChopCapture | 2 | 1 | 0x5c4130 | lilith | ai.dll character controller: not modelled (only AddControl SetScriptFlagControl / DelayControl / TDCapture and the fighters' RestrictedWanderButAttackOnSight brain exist) |
+| PlayChopCapture | 2 | 1 | 0x5c4130 | lilith | done since 2026-12-30 (`ChopControl`; person-control.md C) |
 | PushControl | 2 | 9 | 0x5c4130 | emoors, nforest, ravcar | ai.dll character controller: not modelled (only AddControl SetScriptFlagControl / DelayControl / TDCapture and the fighters' RestrictedWanderButAttackOnSight brain exist) |
 | RestrictedWanderButAttackOnSight | 2 | 129 | 0x5c4130 | barrowex, barrowin, constep, diamond, efens, ravcar +3 | ai.dll character controller: not modelled (only AddControl SetScriptFlagControl / DelayControl / TDCapture and the fighters' RestrictedWanderButAttackOnSight brain exist) |
 | SequenceLoops | 2 | 84 | 0x5c4130 | barrowex, barrowin, blood, diamond, efens, emoors +16 | ai.dll character controller: not modelled (only AddControl SetScriptFlagControl / DelayControl / TDCapture and the fighters' RestrictedWanderButAttackOnSight brain exist) |
 | SequenceRandomlySelects | 2 | 225 | 0x5c4130 | barrowin, constep, diamond, efens, emoors, eriv +26 | **eriv chain** — ai.dll character controller: not modelled (only AddControl SetScriptFlagControl / DelayControl / TDCapture and the fighters' RestrictedWanderButAttackOnSight brain exist) |
 | SetHP | 3 | 88 | 0x5e9d30 | altomb4, blood, constep, dhex2, efens, faith +13 | person stats / damage from scripts: not modelled |
-| SetMCap | 5 | 21 | 0x5e9d30 | chars | **eriv chain** — person stats / damage from scripts: not modelled |
+| SetMCap | 5 | 21 | 0x5e9d30 | chars | **eriv chain** — done (the skeletons' own rise captures) |
 | SetNoObjInLeftHand | 2 | 2 | 0x5beb90 | faith, jake | person movement / stance controller: not modelled (one scripted NPC slot plus combat fighters) |
 | SetObjInLeftHand | 3 | 5 | 0x5beb90 | demo, eriv, faith1, jake, mine | **eriv chain** — person movement / stance controller: not modelled (one scripted NPC slot plus combat fighters) |
-| SetWalkType | 3 | 55 | 0x5eb490 | blands, dhex2, diamond, faith, gthor, manorext +5 | person movement / stance controller: not modelled (one scripted NPC slot plus combat fighters) |
+| SetWalkType | 3 | 55 | 0x5eb490 | blands, dhex2, diamond, faith, gthor, manorext +5 | done since 2026-12-30 (person-control.md F) |
 | SpellPanel | 2 | 14 | 0x5beb90 | newhex, nforest | inventory operation: not modelled |
 | StaticMeleeAttackBLands | 2 | 14 | 0x5c4130 | blands, dhex1 | ai.dll character controller: not modelled (only AddControl SetScriptFlagControl / DelayControl / TDCapture and the fighters' RestrictedWanderButAttackOnSight brain exist) |
 | SwapModel | 3 | 374 | 0x5eb490 | common, faith, gthor, guild, msewer, wsoul | bound for live persons: model override and original CSWAPMODELLIST persistence; identity/profile retained |

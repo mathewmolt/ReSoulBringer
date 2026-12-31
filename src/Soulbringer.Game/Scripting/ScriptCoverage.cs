@@ -138,8 +138,6 @@ namespace Soulbringer.Scripting
         };
 
         const string Ai = "ai.dll character controller: this form is not modelled (person-control.md lists the built controllers)";
-        const string Movement = "person movement / stance controller: not modelled";
-        const string Stats = "person stats / damage from scripts: not modelled";
         const string Query = "query: not implemented (false)";
 
         // Bound, but simpler than the original (the coverage doc lists them as "partial").
@@ -152,7 +150,7 @@ namespace Soulbringer.Scripting
             { "KillC", "removes the person (as the original); no corpse" },
             { "PlaceKraken", "kraken and its 8 tentacles placed on their own skeletons; the controller's state machine poses the tentacles, strikes and hits; spells S_328 / 0x148 / 0x149 are counted, not cast (kraken.md)" },
             { "MoveC", "the planner's route instead of the pathfind.tyy graph; walks ignore collision (authored paths)" },
-            { "AddControl", "every sub-command the scripts use; stance / notification / synchronise controllers complete at once" },
+            { "AddControl", "every sub-command the scripts use; stance / notification controllers complete at once" },
             { "AddFilter", "FilterToStart, UntilSuccess, FailCompletes pass through; KeepPosition radii are rebuild values" },
             { "Wander", "random legs of 256..1024 units on straight clear lines instead of the vertex-graph random walk" },
             { "WanderNotFar", "as Wander, with the traced DontGoFar leash (a, b map cells)" },
@@ -167,7 +165,6 @@ namespace Soulbringer.Scripting
             { "MeleeAttackBLands", "as AttackDemo" },
             { "StaticMeleeAttackBLands", "as MeleeAttackBLands, from where the person stands" },
             { "RestrictedWanderButAttackOnSight", "hostile; wanders within DontGoFar(post, 350, 2800); fights within the attack half's DontGoFar(post, 350, 3920)" },
-            { "PlayChopCapture", "completes at once" },
             { "EngageAndFace", "walk to within the distance and face the target; the target does not turn" },
             { "Engage", "as EngageAndFace without waiting" },
             { "WaitUntilDamaged", "no-op: fighters already stand at their post until struck or they see the hero" },
@@ -208,8 +205,7 @@ namespace Soulbringer.Scripting
         // reported "missing" (or "partial" when it is also bound for another word count). Grouped by what is missing.
         public static readonly Dictionary<string, string> Deferred = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
-            { "SetWalkType", Movement },
-            { "SetMCap", Stats },
+            { "SetMCap", "no command of its own: CombatSystem reads the captures straight from chars.s when a person is placed" },
         };
     }
 }

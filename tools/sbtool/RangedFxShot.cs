@@ -16,6 +16,10 @@ namespace Soulbringer.Tools
     // Stages: flight (missile in the air) or impact (resting copy, burst or debris present).
     public static class RangedFxShot
     {
+        public static int SettleTicks = 6;   // how long after the burst the impact picture is taken
+        public static float Back;            // how far west of the place asked for the shooter stands (1000: the target is there)
+        public static string Victim;         // the target's archetype; none: a body without a model
+
         public static void Configure(TerrainViewer viewer, GameFileSystem fs, LevelTerrain level, float x, float y, int id, string stage)
         {
             viewer.Play = Simulate(fs, level, x, y, id, stage);
@@ -28,6 +32,7 @@ namespace Soulbringer.Tools
             PlaySession play = PlaySession.Start(fs, level, LevelObjects.Load(fs, level.Directory, null));
             play.Combat.Npcs.Clear();
             play.Collision = null;
+            x -= Back;
             play.Hero.X = x; play.Hero.Y = y;
             play.Hero.Z = play.Ground.GroundHeight(x, y);
             ActionDef action = null;
@@ -39,10 +44,12 @@ namespace Soulbringer.Tools
             string launcher = id < 220 ? action.Item : id < 225 ? "bow" : id < 230 ? "xbow" : "ebow";
             inv.Backpack[0] = Item.Create(play.Items.Find(launcher), "", 1);
             if (id >= 220) inv.Backpack[1] = Item.Create(play.Items.Find(ammo), "", 1);
-            CharacterProfile profile = new CharacterProfile();
-            profile.Name = "dummy"; profile.Numbers[2] = profile.Numbers[3] = 1000;
+            CharacterProfile profile = Victim == null ? new CharacterProfile() : play.Combat.FindProfile(Victim);
+            if (Victim == null) profile.Name = "dummy";
+            profile.Numbers[2] = profile.Numbers[3] = 1000;
             Fighter target = play.Combat.Spawn("DUMMY", profile, x + 1000, y, 0);
             target.Ai = FighterAi.None;
+            target.Hp = target.HpMax = 1000;
             play.Combat.Hero.Target = target;
             play.World.HudItems.Select(inv.Backpack[0], inv, play.Items, play.World.Flags);
             ActionDef entryAction = null;
@@ -60,12 +67,16 @@ namespace Soulbringer.Tools
                 foreach (Projectile p in play.Combat.Projectiles)
                     if (stage == "flight" ? !p.Resting && p.Age >= 8 : p.Resting) reached = true;
                 if (stage == "impact" && (play.Combat.Particles.Particles.Count > 10 || play.Combat.SpiderEffects.Count > 0)
-                    && play.Combat.Projectiles.Count == 0 && ++settle >= 6) reached = true; // a few ticks of debris flight
+                    && play.Combat.Projectiles.Count == 0 && ++settle >= SettleTicks) reached = true; // a few ticks of debris flight
             }
             if (!reached) throw new InvalidOperationException("Ranged FX scenario did not reach " + stage);
             play.HeroAnim.Pose(x, y, play.Hero.Heading, play.Ground);
+            target.Anim.Pose(target.Mover.X, target.Mover.Y, target.Mover.Heading, play.Ground);
             Console.WriteLine("Ranged shot: action {0}, {1}, projectiles {2}, particles {3}, rings {4}, ground {5}",
                 id, stage, play.Combat.Projectiles.Count, play.Combat.Particles.Particles.Count, play.Combat.SpiderEffects.Count, play.Hero.Z);
+            Console.WriteLine("  target at {0:F0},{1:F0} h {2:F0}, {3} hp", target.Mover.X, target.Mover.Y, target.Mover.Z, target.Hp);
+            foreach (Soulbringer.Fx.FxParticle p in play.Combat.Particles.Particles)
+                Console.WriteLine("  particle page {0} at {1:F0},{2:F0} h {3:F0} size {4:F0}", p.Definition.Page, p.X, p.Y, p.Height, p.Size);
             foreach (Projectile p in play.Combat.Projectiles)
                 Console.WriteLine("  missile at {0:F0},{1:F0} h {2:F0} resting {3}", p.X, p.Y, p.Height, p.Resting);
             return play;

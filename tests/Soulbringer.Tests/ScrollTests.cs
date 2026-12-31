@@ -209,6 +209,28 @@ namespace Soulbringer.Tests
             }
         }
 
+        // Each blow of these spreads its element's ring over the ground: Banish / Purify Spirit (seen in the original on
+        // 2026-12-30), Fireball Fire, Lightning Air. The numbers are the ring's column on page 91.
+        [GameDataTheory]
+        [InlineData("mscroll_banish", 213)]
+        [InlineData("mscroll_fireball", 219)]
+        [InlineData("mscroll_lgtning", 231)]
+        public void TheBlowOfAScrollSpreadsItsElementsRing(string scroll, int ring)
+        {
+            var s = Session();
+            s.World.Player.Give(Item.Create(s.Items.Find(scroll), "", 1));
+            Fighter undead = s.Combat.Spawn("UNDEAD", s.Combat.FindProfile("rundead_skel1"), s.Hero.X + 300, s.Hero.Y, 0);
+            undead.Hp = undead.HpMax = 5000;
+            Assert.True(HudActions.Run(s, s.Items.Actions.ForItem(scroll)[0]));
+            if (s.Combat.PendingSpell != null)
+                Assert.True(s.Combat.HeroAimSpell(undead, 0, 0));
+            s.Combat.Hero.Casting.Target = undead;   // the cursor's lightning strikes the ground; at a target it also hurts
+            for (int i = 0; i < 1200 && undead.Hp == 5000; i++)
+                TickCast(s, 1);
+            Assert.True(undead.Hp < 5000);
+            Assert.True(s.Combat.SpiderEffects.FindAll(e => e.RingU == ring).Count >= 32);
+        }
+
         [GameDataFact]
         public void ScrollCanBeReadFromNestedBagAndDeadHeroCannotRead()
         {

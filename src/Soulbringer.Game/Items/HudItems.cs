@@ -128,22 +128,23 @@ namespace Soulbringer.Items
 
         static void Collect(Inventory inv, int kind, List<Item> outList)
         {
-            foreach (Item it in inv.Equip)
-                CollectFrom(it, kind, outList);
-            foreach (Item it in inv.Backpack)
-                CollectFrom(it, kind, outList);
+            CollectFrom(inv.Equip, kind, outList);
+            CollectFrom(inv.Backpack, kind, outList);
         }
 
-        static void CollectFrom(Item it, int kind, List<Item> outList)
+        // The loose items of the slots come first, then what lies in the bags among them.
+        // was: inv_refresh_list_selection (0x41ae30), inv_collect_container_items_for_mode
+        static void CollectFrom(IList<Item> slots, int kind, List<Item> outList)
         {
-            if (it == null)
-                return;
-            if (it.Def.Kind == kind && !outList.Contains(it))
-                outList.Add(it);
-            if (it.Contents != null)
+            foreach (Item it in slots)
             {
-                foreach (Item c in it.Contents)
-                    CollectFrom(c, kind, outList);
+                if (it != null && it.Def.Kind == kind && !outList.Contains(it))
+                    outList.Add(it);
+            }
+            foreach (Item it in slots)
+            {
+                if (it != null && it.Contents != null)
+                    CollectFrom(it.Contents, kind, outList);
             }
         }
 

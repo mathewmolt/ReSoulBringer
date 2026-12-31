@@ -151,10 +151,10 @@ ClearChoices 65, ResetChoice 63, QLRemove 59, SetChoiceToExit 17, EpiText 8, Uni
 - Text wrap: greedy wrap + line height = font height + 1; the original's measure (`ui_text_measure_wrapped_height`)
   and kerning gap differ slightly. Box colour/alpha is a guess (set at run time in the original).
 - The speech key is fixed to Space/Enter (the original's is bindable). GameSettings.TextDelay uses another order
-  (0 Click, 1 Low, 2 Medium, 3 High, default Click) than the original (0 Low .. 3 Click, default Medium);
-  `DialogueSettings.Delay` maps it. Settings default should probably be Medium.
+  (0 Click, 1 Low, 2 Medium, 3 High) than the original (0 Low .. 3 Click); both default to Medium.
+  `DialogueSettings.Delay` maps it.
 - Choice clicks also reach the world/HUD (no input capture yet); script-run mouse positions don't hover.
-- No language switch at run time (english); no quest log screen; epilogue portraits; screams.
+- No language switch at run time (english); no quest log screen; epilogue portraits.
 
 ## C. API for the script interpreter (rw-script)
 

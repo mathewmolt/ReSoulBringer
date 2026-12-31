@@ -122,6 +122,25 @@ namespace Soulbringer.Tests
             Assert.InRange(1000 - v.Hp, 78, 104); // trunc(78.75 + 0..25)
         }
 
+        // The balls of these bolts' trails fall and leave a splat each, on the ground under the way of the bolt.
+        [GameDataTheory]
+        [InlineData(0x13e, 128)]
+        [InlineData(0x131, 165)]
+        public void TheTrailOfABoltLiesOnTheGround(int spell, int u)
+        {
+            PlaySession s = Session();
+            s.Ground = new LevelGround(s.Level);
+            Fighter v = Victim(s, 2800, 2000);
+            Cast(s, spell, v, 0, 0);
+            for (int i = 0; i < 2400 && s.Combat.MagicProjectiles.Count == 0; i++) Tick(s);
+            int splats = 0;
+            for (int i = 0; i < 120; i++) {
+                Tick(s);
+                splats = Math.Max(splats, s.Combat.Particles.GroundSprites.FindAll(g => g.U == u).Count);
+            }
+            Assert.True(splats >= 3, "splats: " + splats);
+        }
+
         [GameDataFact]
         public void PoisonBoltQueuesPoisonAndAppliesAirHundredWhenArchetypeAllows()
         {

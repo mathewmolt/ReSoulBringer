@@ -35,6 +35,7 @@ namespace Soulbringer.Formats.Text
         public int HeldChance;                // +0x68 (knife 30)
         public string Macro;                  // +0x6c: the attack sequence of script/macros.s ("M_WKNIFE")
         public int KitPercent = 100;          // +0x70: condition percent of the first kit list's item (slot 0, +0x74)
+        [JsonIgnore] public string Voice;      // +0xb4: its cries, data/wavs/screams/<voice> ("ML"); null = silent
         public string DeadReaction;            // +0xb8: Death's Recollection script message, without i_
         public List<CharacterAbility> Abilities = new List<CharacterAbility>();
         // cinfo order: Fire, Spirit, Air, Earth, Water (+0xbc..+0xcc).

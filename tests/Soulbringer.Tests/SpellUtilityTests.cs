@@ -53,6 +53,9 @@ namespace Soulbringer.Tests
             Assert.Equal(Soulbringer.Items.HudActionKind.Spell, Soulbringer.Items.HudItems.KindOf(strike));
 
             Assert.True(Soulbringer.Interaction.HudActions.Run(s, flaming));
+            // the sword is drawn first, as in the original
+            for (int i = 0; i < 1200 && s.Combat.Hero.Casting == null; i++) { s.Combat.Think(1f / 60); s.HeroAnim.Tick(1f / 60, s.Hero); s.Combat.AfterHero(); }
+            Assert.Equal("firesword", s.Combat.Hero.Weapon.Def.Name);
             SpellCast cast = s.Combat.Hero.Casting;
             Assert.Equal(0x129, cast.Action.Id);
             for (int i = 0; i < 2400 && !cast.Released; i++) { s.Combat.Think(1f / 60); s.HeroAnim.Tick(1f / 60, s.Hero); s.Combat.AfterHero(); }

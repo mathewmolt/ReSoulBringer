@@ -410,7 +410,8 @@ in death mode). This is how a walk bends toward a path point without a turn clip
 `map_get_height_at_float_cb (0x52f110)`). Then, for points with a ground reference, the ground height under
 the referenced point minus the actor's ground height, clamped to ±`maxfootmovement` x actor scale
 (30 units), is added to y (half for secondary points). Feet thus follow slopes and steps up to 30 units;
-the body stays at the actor's ground height. The results are cached per tick with a bit mask
+the body stays at the actor's ground height. A struck person's upper points are shifted before that (combat-melee.md A1.3,
+"The push"). The results are cached per tick with a bit mask
 (`ai_body_refresh_joint_cache (ai 0x10058370)`, `ai_actor_get_joint_position (ai 0x100593a0)`) and handed to
 the renderer (characters.md "Drawing a part").
 

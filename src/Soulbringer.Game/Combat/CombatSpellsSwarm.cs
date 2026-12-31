@@ -156,7 +156,7 @@ namespace Soulbringer.Combat
             QueueObjectEffect(target, 0, ScorchBurnTicks, 1);
             Particles.Burn(target, ScorchBurnTicks);
             ElementalBurst(target, SpellRules.Fire, ScorchDamage, new Vec3(s.X, s.Y, MagicGroundAt((int)s.X, (int)s.Y) + 32),
-                s.X, s.Y, s.Owner);
+                s.X, s.Y, s.Owner, new Blow(0, s.Vy, 0));
             s.HitActive = false;
             HitSound(s.X, s.Y);
             return true;
@@ -244,7 +244,7 @@ namespace Soulbringer.Combat
             ActionDef gate = SpellDef(0x12e);
             if (gate == null || !ScrollTargetAllowed(gate, hit))
                 return p.Height < MagicGroundAt((int)p.X, (int)p.Y);
-            ElementalBurst(hit, SpellRules.Air, InsectDamage, new Vec3(p.X, p.Y, p.Height), p.X, p.Y, p.Owner);
+            ElementalBurst(hit, SpellRules.Air, InsectDamage, new Vec3(p.X, p.Y, p.Height), p.X, p.Y, p.Owner, new Blow(p.Vx, p.Vy, p.Vz));
             if (GroundRoll(10) == 0) HostileEffect(hit, InsectHostileIntensity);
             return true;
         }

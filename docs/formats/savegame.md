@@ -50,7 +50,7 @@ for original addresses, art states and the rebuild's shared art-button rendering
 | 6 | `IEND` `PSTART` | u32 g_obj_count, `PBODY`, per person: 0x1d0 GameObj (3.3), u32 n, n dwords (ActualCharacter +0x38 slot_enabled), dword +0x3c (rand seed), dword +0x40; `PEND` (0x59c8f0 / 0x59ce40) |
 | 7 | `DSTART` | u32 g_door_count, `DBODY`, count x 0xe0 door records (the whole `g_door_table`, doors.dat layout: state +0x91, flags +0x92, name +0x94, speed +0xb4, progress +0xb8, level +0xbd; docs/mechanics/save-state.md 1), `DEND` |
 | 8 | `CAMSTART` | 20 dwords: camera A cur/goal, B cur/goal (floats x, y, height), 0x3575f7c, f80, **f84 target object id**, f90, f9c, f94, f98, fa0; `CAMEND` (0x59c140) |
-| 9 | `MISCSTART` | 6 bytes 0x36710d8, target id 0x6b80d8, u32 n + n x 0x4c (stat modifiers 0x35559a4), double `g_game_time`, 4 compass dwords, byte compass jammed, byte `g_hud_flags`, dword 0x3532c24, u32 n + n x 0x54 (doves 0x3540560), `g_obj_serial_counter`, u32 n + n x 0x24 (0x2092f68), shake intensity/phase, 5 dwords (0x359f4f8, 0x2a98750, 0x359f4fc..504); `MISCEND` (0x59bc70) |
+| 9 | `MISCSTART` | 3 x u16 0x36710d8 (x, y of the ground point clicked for a combo's spell, 1 when there is one: combo-screen.md A5b), target id 0x6b80d8, u32 n + n x 0x4c (stat modifiers 0x35559a4), double `g_game_time`, 4 compass dwords, byte compass jammed, byte `g_hud_flags`, dword 0x3532c24, u32 n + n x 0x54 (doves 0x3540560), `g_obj_serial_counter`, u32 n + n x 0x24 (0x2092f68), shake intensity/phase, 5 dwords (0x359f4f8, 0x2a98750, 0x359f4fc..504); `MISCEND` (0x59bc70) |
 | 10 | `EMSTART` | u32 n, n x 0x34 fx particles (handler ids remapped through a table at +0x28/+0x2c/+0x30), `EMEND` |
 | 11 | `LSTART` | per level slot 0..`level_count` (paths.dat order, byte 0x34fac14; **count not stored**, read until `LEND`): u32 n, n x 0x278 "limbo" person records, the persons of every level but the current one (3.4) (0x59b4b0 / 0x59adb0) |
 | 12 | `MACSTART` | 16 x 0x208 action slots (0x365aebc), 10 x 0x2b0 sequence slots (0x365cf3c), u16 stat points 0x6b84b4, u16 0x202f528; `MACEND` |
@@ -152,6 +152,10 @@ Strings are "lp": u16 (strlen + 1), then the bytes with the NUL. Order (0x59dab4
    `CHAR_WOBJ_MAN_END\0`: the nwobj.dat world objects (placed items and containers), see 7.
 4. `CHARSET_START\0` .. `_END` (named string pairs), `CHARINFO_START\0` (u16, per char `CHAR_START`..`CHAR_END`,
    `misc_save_char_record`) `CHARINFO_END`, `SCRIPT_START` unique script-name block (`script_write_unique_name_block`),
+   (u16 n, n x lp file name, `SCRIPT_END\0`: the ten scripts every game has loaded and the level's own, first or last; a load
+   drops all scripts and reads these files, so the level's must be there, `SaveScriptFile.SetLevelScript`. Until 2026-12-30
+   rebuild saves kept the template's `eriv.s`: opened in the original, no other level had its scenes until the hero left it and
+   came back. A save made since then is right, also one of a game that was loaded from an older save),
    `DOORKEY_START\0` (u16 n, n x lp pairs: door -> key), `CHAR_PROFMAN_START\0` (profiles: lp name, `CHAR_PROF_START`,
    dword, lp/0 string, dword, `CHAR_PROF_END`), `CHAR_MACRO_MAN_START\0` (macros). Kept raw (`SaveScriptFile.Gap2`); `CHAR_PROFMAN` is decoded by
    `SaveScriptFile.Profiles` (u32 count; per profile lp name, `CHAR_PROF_START\0`, u32 +0x10 identified, u16 n + n bytes
@@ -774,7 +778,8 @@ it). Tests: `SaveContinuityTests`, `SaveGameTests`, `HeroSaveTests`, `StatusEffe
 | | object-effect queue 0x2092f68 | R W (`ObjectEffects`): each entry on its saved owner; an absent owner's entry kept under its name until its kind's gate (0x5839d0) |
 | | shake intensity / phase | R W |
 | | doves 0x3540560 | K; the live doves are placed again by SETUP's dove lines (`ScriptWorld.NeededOnLoad`) and TempSetup |
-| | target id, hud flags, serial counter, 0x36710d8, 0x3532c24, 5 dwords | K |
+| | the combo spell's ground point (0x36710d8, 3 x u16) | R W |
+| | target id, hud flags, serial counter, 0x3532c24, 5 dwords | K |
 | s_main EMSTART | fires, daze, vomit, puzzle, lock-door, glow fountains, cart sparks | R W |
 | | effects the rebuild does not simulate | K on the save's level; dropped since 2026-12-07 once a level was left |
 | s_main LSTART | other levels' persons | R W (`SaveLimbo`) |

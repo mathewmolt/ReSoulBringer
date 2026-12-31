@@ -79,6 +79,14 @@ namespace Soulbringer.Animation
             return names;
         }
 
+        // The set's first strike line (FEMALE COMB1 AHL6, MALE COMB1 AHL1); null without one.
+        public string FirstStrike(string set)
+        {
+            string path = "mcap/" + type + "/" + set + "/Info.txt";
+            MotionInfoEntry e = fs != null && fs.Exists(path) ? MotionInfo.Parse(fs.ReadAllText(path)).ByStrike(0) : null;
+            return e != null ? e.Clip : null;
+        }
+
         // Resolves `name` in `set` (e.g. "norm", "walkr"); `flip` mirrors the result once more.
         public ClipRef Resolve(string set, string name, bool flip)
         {

@@ -13,8 +13,9 @@ namespace Soulbringer.Ui
         public const string Button = "hbut";
         public const string Hud = "5pxy";
         public const string HudRed = "5pxr";
-        public const string HudLit = "5pxx";     // the selected tab (hud_set_slot_color_by_state 1)
+        public const string HudLit = "5pxx";     // the selected tab (hud_set_slot_color_by_state 1), an action that cannot be used now
         public const string HudCount = "5pxb";   // stack counts on the trade screen (0x213f3e0)
+        public const string HudChosen = "5pxb";  // the chosen action or combo slot of the HUD, blue
         public const string Panel = "phil";
         public const string Value = "mgrn";
         public const string Large = "16xy";

@@ -23,7 +23,7 @@ namespace Soulbringer.World
         public List<Soulbringer.Items.Item> Carried = new List<Soulbringer.Items.Item>();   // backpack (+0x100)
         public Soulbringer.Scripting.ControlRecord Control;      // its controller (s_rebuild.sav; null: none saved)
         public bool Frozen;                // FreezeC still in force (s_rebuild.sav "pose")
-        public int ScriptFlags;            // PersonPose.Locked | CannotBeHit | Invisible (s_rebuild.sav "pose")
+        public int ScriptFlags;            // PersonPose.Locked | CannotBeHit | Invisible | Runs (s_rebuild.sav "pose")
         public float McapTime = -1;        // still in its PlaceC ... mcap capture: the playhead; -1 not (s_rebuild.sav "pose")
 
         public int Fall;                   // dead: the fall it died in (norm/fall1..8); 0 not known, or it never fell (Horath)

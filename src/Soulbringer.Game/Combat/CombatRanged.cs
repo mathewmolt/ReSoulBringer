@@ -27,10 +27,7 @@ namespace Soulbringer.Combat
             Play.ArmedAction = null;
             Hero.Queue.Clear();
             HeroComboStop();
-            Hero.Weapon = launcher;
-            Hero.Set = "norm";
-            Hero.Drawn = false;
-            Hero.Anim.Stance = "norm";
+            TakeLauncher(launcher);
             if (Hero.Target == null || !Hero.Target.Alive())
             {
                 PendingRanged = action;
@@ -38,6 +35,14 @@ namespace Soulbringer.Combat
             }
             PendingRanged = null;
             return StartRanged(Hero, action.Id, Hero.Target, 0, 0);
+        }
+
+        void TakeLauncher(Item launcher)
+        {
+            Hero.Weapon = launcher;
+            Hero.Set = "norm";
+            Hero.Drawn = false;
+            Hero.Anim.Stance = "norm";
         }
 
         Item HeroItemForRanged(string name)
@@ -339,7 +344,7 @@ namespace Soulbringer.Combat
             switch (spec.Hit)
             {
                 case MissileHit.Elemental:
-                    ElementalBurst(target, spec.Element, spec.Nominal, position, p.X, p.Y, p.Owner);
+                    ElementalBurst(target, spec.Element, spec.Nominal, position, p.X, p.Y, p.Owner, new Blow(p.Vx, p.Vy, p.Vz));
                     return;
                 case MissileHit.Poison:
                     // 0x41ac00(name, a=2, b=0, 330.0, ..., flag 0): 2 hp per 1000 ms gate for 330 FX units.
@@ -361,15 +366,15 @@ namespace Soulbringer.Combat
             if (target.IsHero)
                 WearArmour(kind, Math.Abs(afterSpeed) - Math.Abs(loss));
             Log.Add(p.Owner.Name + " " + p.Ammo.Name + " hits " + target.Name + " for " + loss);
-            Damage(target, loss, p.Owner, new Soulbringer.Maths.Vec3(p.X, p.Y, p.Height));
+            Damage(target, loss, p.Owner, new Soulbringer.Maths.Vec3(p.X, p.Y, p.Height), false, new Blow(p.Vx, p.Vy, p.Vz));
         }
 
         static readonly int[] RingU = { 231, 237, 213, 225, 219 }; // 0x683ed0 page 91 strips, runtime element order
 
         // The elemental burst wrappers (0x41b2cc / 0x458c0c / 0x45902c / 0x45923c / 0x458e1c and their
         // at-object twins 0x480ce8 / 0x5b38f8 / 0x45a438 / 0x459c48 / 0x459448): affinity ramp, number,
-        // 32 radial terrain strips, then the hp delta.
-        public void ElementalBurst(Fighter target, int element, int amount, Soulbringer.Maths.Vec3 number, float x, float y, Fighter from)
+        // 32 radial terrain strips, then the hp delta. blow: a missile's movement; the at-object twins have none.
+        public void ElementalBurst(Fighter target, int element, int amount, Soulbringer.Maths.Vec3 number, float x, float y, Fighter from, Blow blow = null)
         {
             if (!target.Alive())
                 return;
@@ -385,7 +390,7 @@ namespace Soulbringer.Combat
             }
             Log.Add((from != null ? from.Name : "effect") + " element " + element + " hits " + target.Name + " for " + delta);
             if (delta < 0)
-                Damage(target, -delta, from, number, from != null && from.IsHero);
+                Damage(target, -delta, from, number, from != null && from.IsHero, blow);
             else
             {
                 ShowNumber(target, delta, number, false);
@@ -449,7 +454,8 @@ namespace Soulbringer.Combat
                         AreaBurst(victims[k], SpellRules.Water, BlastDamage(h[k], 256, 500, 0.002f, 80, 20), p.Owner);
                         GroundSound(p, 0x308);
                     }
-                    GroundSound(p, 0x2d4); // fx_spawn_ground_fire_at_b (0x52a9c8); its fire particles are not ported
+                    GroundSound(p, 0x2d4); // fx_spawn_ground_fire_at_b (0x52a9c8)
+                    Particles.Fire(p.X, p.Y, Play.Ground, 2, 40);
                     break;
                 case MissileEnd.ExplodeBomb:
                     // 0x5ab000: r1000, trunc((1000-d)*0.001*150+25), Fire wrapper 0x480ce8, 32 debris.
@@ -459,7 +465,8 @@ namespace Soulbringer.Combat
                         AreaBurst(victims[k], SpellRules.Fire, BlastDamage(h[k], 256, 1000, 0.001f, 150, 25), p.Owner);
                         GroundSound(p, 0x308);
                     }
-                    Particles.BombDebris32(p.X, p.Y, (int)ground);
+                    if (Particles.BombDebris32(p.X, p.Y, (int)ground))
+                        Particles.BombFlash(p.X, p.Y, p.Height, Soulbringer.Fx.ParticleSystem.RecoverSpark);
                     break;
                 case MissileEnd.SkeletonBomb:
                     // 0x5aab30: r750, only archetypes with +0x3c set (cinfo Ints[7], the undead class of
@@ -470,16 +477,23 @@ namespace Soulbringer.Combat
                         Fighter v = victims[k];
                         if (v.Profile == null || v.Profile.Ints[7] == 0)
                             continue;
+                        Particles.AddRelease(v, 8, 5, 0.5f, 100, Soulbringer.Fx.ParticleSystem.ReadSpark);
                         AreaBurst(v, SpellRules.Spirit, BlastDamage(h[k], 256, 750, 0.0013333333190530539f, 200, 50), p.Owner);
                         GroundSound(p, 0x308);
                     }
+                    Particles.BombFlash(p.X, p.Y, p.Height, Soulbringer.Fx.ParticleSystem.ReadSpark);
                     break;
                 case MissileEnd.PoisonBomb:
                     // 0x5ac150: r500, every live object (thrower included) gets a=10, kind 1 (5000 ms gate),
                     // timer trunc(rand*50/32768)*33 + 363. No direct damage and no sound.
                     victims = InBlast(p.X, p.Y, 500, out h);
                     foreach (Fighter v in victims)
+                    {
                         QueueObjectEffect(v, 10, (int)((long)Play.Rand.Next() * 50 / 32768) * 33 + 363, 1);
+                        Particles.AddRelease(v, 8, 5, 0.5f, 100, Soulbringer.Fx.ParticleSystem.CauteriseSpark);
+                        Particles.AddRelease(v, 8, 5, 0.5f, 100, Soulbringer.Fx.ParticleSystem.ManaSpark);
+                    }
+                    Particles.BombFlash(p.X, p.Y, p.Height, Soulbringer.Fx.ParticleSystem.HealSpark);
                     break;
             }
         }

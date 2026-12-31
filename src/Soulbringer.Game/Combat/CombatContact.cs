@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 using System;
 using System.Collections.Generic;
+using Soulbringer.Animation;
 using Soulbringer.Formats.Character;
 using Soulbringer.Maths;
 
@@ -10,9 +11,11 @@ namespace Soulbringer.Combat
     public partial class CombatSystem
     {
         public const float SweepRange = 900.0f;   // bodies farther than this from the attacker are not posed (a blade reaches ~500)
+        const float PushPart = 0.01f;
         const int HumanoidShoulder = 5, HumanoidHand = 9, WeaponTipPoint = 29, WeaponGripPoint = 30;
         int contactTick;
         public Vec3 LastContact;   // the last contact's point, map x, map y, height, like 0x45c8cc's pos
+        public Blow LastBlow;      // and how the blade moved there
 
         // For each attack that plays, while the integer frame is in its action window (Info.txt Start..End) and on the
         // first tick after it: the weapon, then the arm, then the line from the weapon's tip to the shoulder, each swept
@@ -91,6 +94,8 @@ namespace Soulbringer.Combat
             Vec3[] last = f.PoseNow;
             f.PoseNow = f.PoseBefore;
             f.PoseBefore = last;
+            f.PoseFrameBefore = f.PoseFrame;
+            f.PoseFrame = f.Anim.Player.Time;
             bool transition = f.Anim.Player.Blend.Active;
             if (f.Current != null)
                 f.Anim.Player.Blend.Active = false;
@@ -98,7 +103,10 @@ namespace Soulbringer.Combat
             f.Anim.Player.Blend.Active = transition;
             Array.Copy(f.Anim.World, f.PoseNow, n);
             if (f.PoseTick != contactTick - 1)
+            {
                 Array.Copy(f.PoseNow, f.PoseBefore, n);
+                f.PoseFrameBefore = f.PoseFrame;
+            }
             f.PoseTick = contactTick;
         }
 
@@ -125,6 +133,7 @@ namespace Soulbringer.Combat
                 if (t != null)
                 {
                     Log.Add(a.Name + " " + a.Current.Id + " touches " + t.Name + " with the arm only (part " + s.Part + ", " + (int)Distance(a, t) + " units)");
+                    Push(t, BlowOf(a, s));
                     return true;
                 }
                 s.A = a.PoseNow[WeaponTipPoint];
@@ -136,8 +145,33 @@ namespace Soulbringer.Combat
                     return false;
             }
             LastContact = new Vec3(s.Point.X, s.Point.Z, s.Point.Y);
+            LastBlow = BlowOf(a, s);
             Strike(a, t, a.Current, s.Part);
+            Push(t, LastBlow);
             return true;
+        }
+
+        // How the touching segment moved: the mean way of its two ends in this tick over the clip time that passed, in units
+        // per second. Null when the clip stood still.
+        // was: the ends of ai_obj_test_path_blocked (ai 0x10035ac0) and ai_obj_update_frame_sweep_hit (ai 0x10002490): / +0x144
+        // frames * 1/120 (0x1007c480)
+        static Blow BlowOf(Fighter a, BladeSweep s)
+        {
+            float seconds = (a.PoseFrame - a.PoseFrameBefore) / AnimationPlayer.FramesPerSecond;
+            if (seconds <= 0)
+                return null;
+            float k = 0.5f / seconds;
+            return new Blow((s.A.X + s.B.X - s.LastA.X - s.LastB.X) * k, (s.A.Z + s.B.Z - s.LastA.Z - s.LastB.Z) * k,
+                (s.A.Y + s.B.Y - s.LastA.Y - s.LastB.Y) * k);
+        }
+
+        // Every touch, also of the arm and whatever became of the blow, shifts the struck person's upper body along the
+        // sweep. A second blow's push replaces what is left of the first.
+        // was: the end of ai_obj_update_frame_sweep_hit (ai 0x10002490): 0x1007c478 = 0.01
+        static void Push(Fighter t, Blow blow)
+        {
+            if (blow != null && t.Anim.Library.IsHumanoid)
+                t.Anim.Push = new Vec3(blow.X * PushPart, blow.Height * PushPart, blow.Y * PushPart);
         }
 
         static Fighter FirstTouched(BladeSweep s, List<Fighter> bodies)

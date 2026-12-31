@@ -43,7 +43,7 @@ namespace Soulbringer.Fx
         static readonly ParticleDefinition PoisonChild = Child(PoisonHead);
         static readonly ParticleDefinition FearChild = Child(FearHead);
 
-        // 0x4f66c0 children: same art and frame, no age kill, accel z -1, ground kill 0x4f8610.
+        // 0x4f66c0 children: same art and frame, no age kill, accel z -1, ground kill 0x4f8610, then a splat (ChildGround).
         static ParticleDefinition Child(ParticleDefinition head)
         {
             return new ParticleDefinition { Address = 0x4f66c0, Page = head.Page, U = head.U, V = head.V,

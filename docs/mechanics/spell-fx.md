@@ -195,7 +195,7 @@ all currently castable spell masks, both animated hands on hero/NPC, detached mo
 Fire Bolt head/tail/16 impact sparks, Secubolt art plus stationary/moving trail copies, and the shipped
 lectern command with 0x2e0. Existing magic/Mortan tests protect gameplay and sound behaviour.
 
-The `sbtool shot` scenario options are `--spell-fx <decimal id> --fx-stage cast|flight`; they simulate the
+The `sbtool shot` scenario options are `--spell-fx <decimal id, also a weapon's special 400..411> --fx-stage cast|flight` (blows: `--melee-fx`, combat-melee.md A9); they simulate the
 actual animation/release path, then provide the session to the Platform renderer. The isolated scenario disables static wall collision so a nearby obstacle does not swallow the shot.
 Offline snapshots use the existing `anim` software rasterizer plus the same live Game particle
 state and shipped textures. They are diagnostic animation/FX snapshots, **not live GPU screenshots**;
@@ -299,7 +299,8 @@ as data (`SpellProjectileTests.MissileConstantsMatchShippedOriginalImage`). Code
 
 Gated callbacks (`npc_archetype_allows_spell`) that refuse a body fall back to the ground test, so the
 missile flies on. 0x4f66c0 children copy position and art, velocity x0.25, accel z -1, size
-`trunc(rand*max(40,5)/32768)`, no age kill, ground kill. Boulder's death callback (also after a body hit)
+`trunc(rand*max(40,5)/32768)`, no age kill, ground kill; each leaves a splat of 1.5 x its size where it lands (0x4f5c60; seen
+in the original on 2026-12-30 as a line on the ground that stays for about three seconds). Boulder's death callback (also after a body hit)
 creates two halves when `trunc(size*0.5) > 10`: ground height, vz*-0.5, vx/vy +`trunc(rand*21/32768)-10`,
 size half-`trunc(rand*10/32768)`; the halves split again recursively on the ground.
 

@@ -174,6 +174,7 @@ agrees and the person is alive) -> `obj_send_to_limbo_at_rect` (0x5491d8: the Ga
 slot) and `obj_destroy`. Rebuild: `PlaySession.SendPersonToLevel` (the files' record moves too,
 `OriginalSave.SendToLevel`). `AddControl person MoveC_1tel record point` is the same walk as a controller of the
 sequence (`TeleMoveControl`; the sub-command is built on the empty slot by `script_execute_sub_command` 0x5cb610).
+Both take an optional last word `run` (blood.s, diamond.s: the freed farmers run home); without it the person walks.
 faith.s StartBartsAssault ends Allis's two EngagePoints with it; until 2026-12-06 the rebuild dropped the line and
 Allis stood outside Elric's house after the siege (`PersonLeavesByExitTests`).
 

@@ -58,14 +58,9 @@ namespace Soulbringer.Fx
                 e.Fraction += dt * e.Rate;
                 int count = (int)e.Fraction; e.Fraction -= count;
                 for (int k = 0; k < count; k++) {
-                    // 0x4f1a60: angles trunc(rand * 6282 / 32768) * 0.001 (a around, b up).
-                    double a = Roll(6282) * 0.001, b = Roll(6282) * 0.001;
-                    double m = Math.Cos(b);
-                    float x = (float)(e.X + Math.Sin(a) * e.Radius * m);
-                    float y = (float)(m * (Math.Cos(a) * e.Radius) + e.Y);
-                    float z = (float)(e.Radius * Math.Sin(b) + e.Height);
+                    Vec3 at = SpherePoint(e.X, e.Y, e.Height, e.Radius);   // 0x4f1a60
                     if (Particles.Count + GroundSprites.Count >= ParticleLimit) break;
-                    FxParticle p = new FxParticle { Definition = e.Definition, X = x, Y = y, Height = z,
+                    FxParticle p = new FxParticle { Definition = e.Definition, X = at.X, Y = at.Y, Height = at.Z,
                         SkipFirstUpdate = true, Countdown = 33, Destination = new Vec3(e.X, e.Y, e.Height) };
                     p.Size = Roll(25) + 15;
                     Particles.Add(p);

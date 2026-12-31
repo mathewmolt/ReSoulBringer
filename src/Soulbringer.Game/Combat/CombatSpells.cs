@@ -56,6 +56,9 @@ namespace Soulbringer.Combat
                     if (cast.Target != null && cast.Target.Alive() && ScrollBanishEmitters.Count < 100)
                         ScrollBanishEmitters.Add(new ScrollBanishEmitter { Owner = caster, Target = cast.Target });
                     return true;
+                case ItemSpecials.BlueChain: case ItemSpecials.YellowChain:
+                    ThrowChain(caster, cast);
+                    return true;
                 case 0x124: // 0x406f60 -> 0x406f6c: four 0x5b48dc spirals, as the Repel Undead scroll
                     Particles.RepelUndead(caster);
                     return true;
@@ -119,18 +122,18 @@ namespace Soulbringer.Combat
             switch (p.ActionId) {
                 case 0x110: // Earth wrapper 0x45902c, amount 20, random 0x304..0x307
                     ProjectileSound(p);
-                    ElementalBurst(target, SpellRules.Earth, 20, at, p.X, p.Y, p.Owner);
+                    ElementalBurst(target, SpellRules.Earth, 20, at, p.X, p.Y, p.Owner, new Blow(p.Vx, p.Vy, p.Vz));
                     break;
                 case 0x13e: // object effect a=5 for 330 units, then Air wrapper 0x45923c amount 100
                     QueueObjectEffect(target, 5, 330, 0);
-                    ElementalBurst(target, SpellRules.Air, 100, at, p.X, p.Y, p.Owner);
+                    ElementalBurst(target, SpellRules.Air, 100, at, p.X, p.Y, p.Owner, new Blow(p.Vx, p.Vy, p.Vz));
                     break;
                 case 0x117: // Air wrapper 0x45923c, amount 35, random 0x304..0x307
                     ProjectileSound(p);
-                    ElementalBurst(target, SpellRules.Air, 35, at, p.X, p.Y, p.Owner);
+                    ElementalBurst(target, SpellRules.Air, 35, at, p.X, p.Y, p.Owner, new Blow(p.Vx, p.Vy, p.Vz));
                     break;
                 case 0x11e: // Earth wrapper 0x45902c, amount 150, no sound
-                    ElementalBurst(target, SpellRules.Earth, 150, at, p.X, p.Y, p.Owner);
+                    ElementalBurst(target, SpellRules.Earth, 150, at, p.X, p.Y, p.Owner, new Blow(p.Vx, p.Vy, p.Vz));
                     break;
                 case 0x131: // fx_apply_hostile_actor_effect (0x4f4408), intensity 20
                     HostileEffect(target, 20);

@@ -88,7 +88,17 @@ namespace Soulbringer.Tools
             ActionDef action = null;
             foreach (ActionDef a in play.Items.Actions.All) if (a.Id == spell) action = a;
             if (action == null) throw new ArgumentException("Unknown spell id");
-            play.World.Flags.Set("f_ATTUNED_" + action.Group28.ToUpperInvariant(), 1);
+            if (Soulbringer.Magic.ItemSpecials.Supported(spell))
+            {
+                // a weapon's own special (400..411), with the weapon in the hand
+                var weapon = Soulbringer.Items.Item.Create(play.Items.Find(action.Item), "FX_WEAPON", 1);
+                play.World.Player.Give(weapon);
+                play.Combat.Hero.Weapon = weapon;
+                play.Combat.Hero.Drawn = true;
+                action = Soulbringer.Magic.ItemSpecials.AsSpell(action);
+            }
+            else
+                play.World.Flags.Set("f_ATTUNED_" + action.Group28.ToUpperInvariant(), 1);
             // Self/target spells are cast on the hero so their release and body FX have an owner.
             Fighter self = stage == "release" && spell != 0x107 ? play.Combat.Hero : null;
             // Impact needs a body at the destination: person-hit callbacks (Spirit Knives, bolts) draw
@@ -124,7 +134,10 @@ namespace Soulbringer.Tools
                 if (stage == "cast" && i >= 120 && play.Combat.Hero.Casting != null && !play.Combat.Hero.Casting.Released)
                     reached = true;
                 if (stage == "flight")
+                {
                     foreach (var p in play.Combat.MagicProjectiles) if (p.Age >= 5) reached = true;
+                    foreach (var c in play.Combat.ThrownChains) if (c.Ball.Age >= 6) reached = true;
+                }
                 if ((stage == "release" || area) && play.Combat.Hero.Casting != null && play.Combat.Hero.Casting.Released) after++;
                 if (area && (after > 0 || play.Combat.Hero.Casting == null) && ++after >= ReleaseTicks) reached = true;
                 // Lightning's bolt segments (0x5bbcfc) only live a few ticks.

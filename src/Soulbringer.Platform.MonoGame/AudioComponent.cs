@@ -47,6 +47,7 @@ namespace Soulbringer.Platform.MonoGame
                     Audio.PlayIndexed(r.Index, r.X, r.Y, r.TrackPosition);
             }
             Play.Sounds.Clear();
+            Play.Combat.EndCries(Audio.IsNamedPlaying);
         }
     }
 }

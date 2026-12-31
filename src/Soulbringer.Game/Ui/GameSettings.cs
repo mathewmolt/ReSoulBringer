@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+using System.Collections.Generic;
+
 namespace Soulbringer.Ui
 {
     // The options screen's settings. The first eight are the original's (soul.opt, ui_options_poll_input_and_dispatch
     // 0x448260: five cycled settings 0x6b80ec..0x6b80fc, three 0..100 volume sliders 0x6b8100/04/08); the rest are
-    // the rebuild's display settings (design.md, "Modern display").
+    // the rebuild's display settings (design.md, "Modern display"). All are kept in options.ini (GameSettingsStore).
     public class GameSettings
     {
         public bool ToolTips = true;          // opt001
@@ -24,6 +26,18 @@ namespace Soulbringer.Ui
         // NF-035 The title screen's music-note toggle: the frontend music (MenuMusic) on or off. Menu music only: the
         // in-game music and the Options music volume are not affected. Saved in options.ini (menu_music).
         public bool MenuMusic = true;
+
+        // Rows (OptionsMenu ids) set for this run only, by a start switch or variable (--hud, SB_MUSIC, ...):
+        // options.ini keeps its own value until the player changes the row.
+        public readonly HashSet<string> ThisRun = new HashSet<string>();
+
+        // The volume sliders (0..100) on the audio's 0..10 scale.
+        // was: ui_options_poll_input_and_dispatch (0x448260), sys_load_soul_opt (0x631b80): VOL_A / VOL_B
+        public void ApplyVolumes(Soulbringer.Audio.AudioSettings audio)
+        {
+            audio.Music = Music / 10.0f;
+            audio.Effects = SoundFx / 10.0f;
+        }
 
         // The options-menu row: 0 Off, 1 On (pixels only), 2 On + 16-bit colour.
         public int RetroMode

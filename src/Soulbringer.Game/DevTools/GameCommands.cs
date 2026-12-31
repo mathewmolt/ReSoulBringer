@@ -83,7 +83,7 @@ namespace Soulbringer.DevTools
             r.Add("wield", "wield <template>", "put a new weapon of an obj.dat template in the hero's hand (slot 9)", "", 1, 1, g.Wield);
             r.Add("draw", "draw", "draw or sheathe the hero's weapon", "", 0, 0, g.Draw);
             r.Add("attack", "attack <move id> [...]", "queue weapon moves (actions.dat ids 512..693) for the hero", "", 1, 16, g.Attack);
-            r.Add("combo", "combo <move id> [...]", "run a sequence of weapon moves (a combo slot) for the hero", "", 1, 15, g.Combo);
+            r.Add("combo", "combo <action id> [...]", "run a list of actions.dat ids (a combo slot: weapon moves, spells, items) for the hero", "", 1, 15, g.Combo);
             r.Add("script", "script <command line>", "run one level-script command now (e.g. script Stock HAMM_SHOP apple 3)", "", 1, 64, g.Script);
             r.Add("exit", "exit", "close the console", "exit", 0, 0, g.Exit);
             r.Add("quit", "quit", "quit the game", "quit / quitgame", 0, 0, g.Quit);

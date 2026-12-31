@@ -78,10 +78,19 @@ record[16], `+0x274` int identified[15]. New game: names empty, loop -1, count 0
   `k` as the selected slot (`ui_handle_world_mouse_click` 0x58a820) run sequence k, then `ui_try_select_slot(5+k)`
   selects it when its count is non-zero (0x422434).
 - **No target (`g_target_obj_id == -1`): nothing.** No cost, no level re-check here.
-- The list is built from the record: spell-def kind 1 (weapon moves) pass group/record (the weapon); kinds 2, 4, 8,
-  0x10, 0x20, 0x40 (spells, specials) pass `"S_<id>"`; other kinds are skipped. Empty result: nothing. Then the
-  hero's renderer (vtbl +0x19c) gets the target's name, the count, the per-move arrays and the record's loop row
-  (+0x200).
+- The list is built from the record, by the kind byte of each row's action record (0x3669638 + id * 0x20, filled by
+  `spell_init_all_defs` 0x68f430); other kinds are skipped. Empty result: nothing.
+
+  | kind | actions | need_item | group / record passed | name |
+  |---|---|---|---|---|
+  | 1 | weapon moves 0x200..0x2b5 | 1 | the row's (its weapon) | none |
+  | 2 | item actions 0..0x51 (food, potions, herbs, bombs 22..25, keys, scrolls, wands, flutes) | 0 | -1 | `S_<id>` |
+  | 0x10 | spells 0x100..0x14c | 0 | -1 | `S_<id>` |
+  | 4 / 8 / 0x20 | arrows 220..224 / bolts 225..229 / ebow arrows 230..234 | 1 | the row's (its launcher) | `S_<id>` |
+  | 0x40 | item specials 400..411 | 1 | the row's (its item) | `S_<id>` |
+
+  Then the hero's renderer (vtbl +0x19c) gets the target's name, the count, the per-move arrays and the record's loop
+  row (+0x200).
 
 ### A5a. The sequence player in ai.dll  // was: ai_obj_replace_slot_130_with_copied_arrays (ai 0x1000af80), ai_script_player_step_start_next_entry (ai 0x1004ecf0), ai_action55_update_build_approach_step_lists (ai 0x10029940)
 
@@ -107,10 +116,7 @@ name[] (`S_<id>` or NULL), def_a[] (spell def +2), def_b[] (def +4), loop row.
     `obj_set_effect_from_inventory_ref` 0x532150: **the hero takes that row's item in hand**), the name into +0x48,
     def_a +0x50, def_b +0x44.
   - without a loop row, index >= count marks the order done (agent +0x3c = 1).
-- **Spell / special rows** are not skipped: the update (0x10029940) classifies `S_<id>` through the host (+0x100,
-  game 0x5318d0) and plays the `B`/`S_<id>`/`E` three-phase cast like a cast from the HUD (host +0x108 / +0x10c /
-  +0x110 = game 0x531b10 / 0x531d00 / 0x531ef0). That much is evidenced; the cast's details inside the update are
-  only partly traced, so the rebuild does not run them yet.
+- **Named rows** (everything but weapon moves) are cast, shot, eaten or read like the rest: A5b.
 - **Target / range**: the target is looked up by name every update, after the player's step
   (`ai_lookup_entry_for_current_context` ai 0x10070010 -> `ai_lookup_entry_checked` ai 0x1006f750): host +4
   (game `obj_get_render_handle_by_name` 0x52ed30, not found when flags +0xa8 bit 2) and host +0xf0 (game
@@ -121,6 +127,44 @@ name[] (`S_<id>` or NULL), def_a[] (spell def +2), def_b[] (def +4), loop row.
   the lookup) still ends the order. The action's step (ai 0x10029150) walks to the target and retries a row that
   failed for range, so range does not end a combo. Nothing in the player checks the hero's stamina, damage taken or
   a weapon change (each weapon row re-takes its own item).
+
+### A5b. Rows that are not weapon moves  // was: ai_action55_update_build_approach_step_lists (ai 0x10029940), the named branch
+
+- **The check** (host +0x138 = game 0x533530, `spell_can_cast` 0x418f18), each update until the row's clip starts: the
+  hero lives; mana >= cost; magic (cost != 0) or combat (cost 0) >= the action's gate (0x419678); a wand has a charge
+  (0x4194b8); kinds 1, 2, 0x40 carry the action's item; kinds 4 / 8 / 0x20 carry a bow / crossbow / ebow and that
+  ammunition. A row that fails is passed over, one an update, the loop wrap included: a loop in which nothing can be
+  done runs round without a clip and without end, and goes on when a row passes again. No message, no sound. Book
+  learning is not asked (the HUD does that when the row is dragged).
+- **The target must be found for every row**, a spell on the hero himself and a potion too: no living target, no row.
+- **No range, no approach**: a named row never fails for range and nobody walks; the hero does it where he stands.
+- **Hands**: a row with need_item puts its item in the hand (host +0x114, 0x532150); a spell, potion, scroll or bomb
+  row leaves what is there. The clip waits until the wanted weapon is the held one (ai 0x100566b0).
+- **Stance**: a named row wants stance 0, NORM (+0xc8), and waits for it (ai 0x10056540). With the same weapon that is one
+  `direct` clip and the weapon stays in the hand: COMB1/norm, then NORM/comb1 before the next weapon move (Info.txt's
+  `norm direct`, `comb1 direct`; ai 0x1003a040, matrix read by ai 0x1003d030, chosen by ai 0x10063b10). A change of
+  weapon goes through that weapon's stance and its undraw and draw clips (ai 0x10064110).
+- **Whom it is for** (host +0x100, 0x5318d0, by the action's target mode):
+  - 0, 1, 7: the hero himself (host +0x10c, 0x531d00), no turn;
+  - 2, 4, 5, 8: the combo's target (host +0x108, 0x531b10) after a turn to it. The kind of person is not asked;
+  - 3, 6, 9: the **cursor** (host +0x110, 0x531ef0). With no point stored (0x36710dc == 0) it raises the targeting
+    cursor (0x359f4f8 = 1, 0x2a98750 = 1, 0x359f4fc = the action) and the row waits; clicking it away raises it again. A
+    click with a mode 7 / 8 / 9 action (0x417354 person, 0x417438 ground, 0x4171d4 door -> 0x4174bc) only stores the
+    point (0x36710d8 x, 0x36710da y, 0x36710dc = 1); the row then casts there, with a turn when it is more than 30 units
+    away. **Nothing clears 0x36710dc**: of the program's references to it, 0x4174f2 sets it, 0x531f11 reads it, and the
+    save sections read and write it (the first 6 bytes of MISCSTART). So the first click serves every later cursor
+    row, of any combo, on any level, also after a load;
+  - mode 3 (Death's Recollection): the click casts at once as an order of its own (0x4175cc) and replaces the combo;
+  - mode 6 (keys): the click on a door calls the key's handler at once (0x4171d4), without a clip; the row then asks again,
+    or is passed over when the key is used up.
+- **Clip and events**: `Special\<the action's clip>` with `BS_<id>` at frame 0, `S_<id>` at the action's event frame and
+  `ES_<id>` at 4000 (0x417e8c); bows by distance (0x417d7c), event 360; crossbow `MCB_SLN1`, event 200.
+- **Cost**: once, at `S_<id>` (`spell_cast_from_str` 0x417fc0), after another `spell_can_cast`: if that fails there is no
+  cost and no effect, and the clip plays on.
+- **Next row**: the row counts as done when its clip is installed (+0x4c), but the update runs only the clip until it
+  has ended; the update after that moves the index on and the one after it starts the next row. No other wait.
+
+Read from the code, not watched in the running game.
 
 ### A6. HUD labels  // was: hud_rebuild_base_gfx_cmds (0x68a3a0)
 
@@ -155,11 +199,34 @@ Slots 6..15 show the record's name when its count is non-zero, else `pan190` ("-
   `HeroMoveInterrupt` (movement), `HeroUseSpell`, scrolls, ranged, sheathing, the script's sheathe, a new
   `HeroCombo`, and a script controller on the hero (`ScriptWorld.StartControl`, e.g. `Capture P` / `MoveC P`,
   which also drops the queued rows). Rebuild: the lookup's area / perception checks are not modelled.
-- **Approximated / open**: spells and specials in a sequence are kept and shown but not run (the queue takes weapon
-  moves only; the original casts them, A5a); the dragged cell also shows its label (the original draws the bare
-  cell); hover tooltips are not drawn; the five sources do not scroll (neither does the original's screen).
+- **Rows that are not weapon moves** (A5b): `Combat/CombatSequences.cs`, `HeroCastRow`, called from the hero's `Think`
+  when such a row is the queue's head. It checks the row (`CastRowReady`: `CanCast`, the item, the launcher and its
+  ammunition), sees to hands and stance (`PreparesCastRow`; `ChangeStance` plays the `direct` clips, `TakesStanceAgain`
+  the way back before a weapon move), then uses the HUD's own code: `StartSpell` (spells, specials, scrolls, wands,
+  flutes), `StartRanged` (missiles, bombs), `HudActions.Run` (food, potions, herbs, keys). The row leaves the queue when its
+  clip starts. A cursor row arms `PendingSpell`; `HeroAimSpell` stores the point in `WorldState.ComboPointX / Y / Set`,
+  which `HeroSave` keeps in MISCSTART. An arrow or bolt row takes the launcher its record names (+0x244 / +0x254).
+  Movement, a HUD cast and every other order end such a combo as they end one of weapon moves (`HeroComboStop`), its
+  cursor included.
+- **Different from the original in these rows**, because they share the HUD's code:
+  - food, potions and herbs take effect when their clip starts, not at its event frame (hud-actions.md);
+  - a spell needs its book learned (`CanCast`), which the original asks only in the HUD;
+  - the hero faces the target at once instead of turning at the original's rate;
+  - a bow, crossbow or bomb appears in the hand without a draw clip, and a bomb takes the weapon's place, so the next
+    weapon move draws it again;
+  - the rows of spell ids without a handler in the rebuild are passed over;
+  - Death's Recollection always asks for its body. In the original a stored point would be taken for the person: its x
+    as the person's number.
+- **Approximated / open**: the dragged cell also shows its label (the original draws the bare
+  cell); hover tooltips are not drawn; the five sources do not scroll (neither does the original's screen). Not verified:
+  what a blow taken during the clip does to the row (the rebuild drops it and goes on with the next), and whether the
+  original plays the clips at a rate of its own there (ai 0x10055440; the rebuild uses the HUD cast's). A move clicked during a
+  combo replaces the whole combo (`Enqueue`), and so does loading a save (`HeroRestore`).
 - Tests: `ComboScreenTests` (record operations, raw round trip on the sample saves, drag/drop and gating on the
-  screen, the HUD slots, running a sequence needs a target and queues its moves).
+  screen, the HUD slots, running a sequence needs a target and queues its moves, looping); `ComboCastTests` (A5b: spells,
+  potions, scrolls, missiles, bombs, keys and the fire sword between weapon moves, no mana, loops, a dead target, the
+  cursor and its stored point, other orders, a save and load). Looked at in a hidden run (eriv, `combo 600 6 601` with a
+  greatsword): COMB2/norm, the drink and NORM/comb2 follow each other with the sword in the hand.
 - Shots (`build/combo/`): `hud_with_combos.png` (Steam save2: Combo1..3 in the sequence slots),
   `screen_dragging.png` (right click on Combo2 opened its tab, melee list, BASH dragged onto row 5),
   `screen_after_drop_and_loop.png` (BASH appended, row 2 marked: the loop bracket). Run (`build/combo/saves` = a copy of the install's `save.dat` + `save2`):

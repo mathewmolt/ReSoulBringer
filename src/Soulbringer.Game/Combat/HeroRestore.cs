@@ -19,12 +19,14 @@ namespace Soulbringer.Combat
             f.Dead = false;
             f.Damaged = false;
             f.Queue.Clear();
+            c.HeroComboStop();
             f.Current = null;
             f.Ranged = null;
             f.Casting = null;
             c.PendingSpell = null;
             c.MagicProjectiles.Clear();
             c.KrakenMissiles.Clear();
+            c.ThrownChains.Clear();
             c.ClearScrollEffects();
             c.ClearUtilityEffects();
             c.Particles = new Soulbringer.Fx.ParticleSystem(); // no emitter may retain a person from the replaced world

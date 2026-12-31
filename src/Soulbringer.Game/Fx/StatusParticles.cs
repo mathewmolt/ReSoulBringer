@@ -66,7 +66,7 @@ namespace Soulbringer.Fx
         int PoolCount()
         {
             return Emitters.Count + ReleaseEmitters.Count + FireEmitters.Count + StatusEmitters.Count + PointEmitters.Count +
-                PuzzleEmitters.Count + LockDoorEmitters.Count + ScriptEmitters.Count;
+                PuzzleEmitters.Count + LockDoorEmitters.Count + ScriptEmitters.Count + Flashes.Count;
         }
 
         // was: fx_pool100_add_or_extend_actor_status_effect (0x47e998), particle part: an existing daze entry of the
@@ -190,14 +190,16 @@ namespace Soulbringer.Fx
             }
         }
 
-        // 0x4f5c60 (+0x60 of the vomit children): a 1.5-size terrain rectangle, then 50 units of growth.
-        void VomitGround(FxParticle p)
+        // 0x4f5c60 (+0x60 of the 0x4f66c0 children: vomit, Poison Bolt, Fear Bolt; blood has its own): a 1.5-size terrain
+        // rectangle, then 50 units of growth.
+        void ChildGround(FxParticle p)
         {
-            if (p.Definition != VomitTrail || p.Size == 0) return;
+            ParticleDefinition d = p.Definition;
+            if ((d != VomitTrail && d != PoisonChild && d != FearChild) || p.Size == 0) return;
             if (GroundSprites.Count + Particles.Count >= ParticleLimit) return;
             float size = p.Size * 1.5f;
             GroundSprites.Add(new GroundSprite { MinX = (int)(p.X - size), MinY = (int)(p.Y - size),
-                MaxX = (int)(p.X + size), MaxY = (int)(p.Y + size), Page = 91, U = 168, V = 96, Width = 16, Height = 16 });
+                MaxX = (int)(p.X + size), MaxY = (int)(p.Y + size), Page = d.Page, U = d.U, V = d.V, Width = d.Width, Height = d.Height });
         }
     }
 }

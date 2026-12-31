@@ -175,7 +175,7 @@ page-91 (129,193), 30×30 UV; `0x4f66c0` emits quarter-speed blood children.
 Blood ground impacts now also create the original 1.5-size terrain rectangles (`0x4f5c60` →
 `0x52c64c`). They grow for 50 FX units at 1/7 unit per edge per tick, then shrink at 1/15
 until collapsed (`0x568550`). The platform renderer splits them at terrain-cell edges and
-uses the blood art with normal alpha blending. Spark rendering retains the shared pool
+uses the blood art with normal alpha blending. The same drops and marks are the blood of a hit (combat-melee.md A8). Spark rendering retains the shared pool
 ordering/timing and additive-billboard limitations. Terrain feature triangulation, exact depth
 bias and GPU blend parity have not been compared to the original. No GPU screenshot,
 voice-device playback or comparison to a running original was performed. Level entry and

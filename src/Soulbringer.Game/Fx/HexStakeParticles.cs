@@ -26,11 +26,13 @@ namespace Soulbringer.Fx
         // was: 0x4f5c60: a 1.5-size ground rectangle, followed by 50 units of growth.
         void StakeBloodGround(FxParticle p)
         {
-            if ((p.Definition != StakeBlood && p.Definition != StakeBloodTrail) || p.Size == 0) return;
+            BloodArt art = MarkingBlood(p.Definition);
+            if (art == null || p.Size == 0) return;
             if (GroundSprites.Count + Particles.Count >= ParticleLimit) return;
             float size = p.Size * 1.5f;
             GroundSprites.Add(new GroundSprite { MinX = (int)(p.X - size), MinY = (int)(p.Y - size),
-                MaxX = (int)(p.X + size), MaxY = (int)(p.Y + size) });
+                MaxX = (int)(p.X + size), MaxY = (int)(p.Y + size),
+                Page = art.Page, U = art.U, V = art.V, Width = art.Extent, Height = art.Extent });
         }
         static readonly ParticleDefinition[] StakeSpirit = { StakeSpark(0), StakeSpark(32) };
         static ParticleDefinition StakeSpark(int u)
@@ -42,11 +44,12 @@ namespace Soulbringer.Fx
         static readonly ParticleDefinition StakeBlood = new ParticleDefinition {
             Address = 0x45ec3c, Page = 91, U = 129, V = 193, Width = 30, Height = 30,
             Frames = 1, FrameRate = 0, Moving = true, GroundKill = true, Gravity = -2,
-            Lifetime = float.MaxValue, Oriented = true };
+            Lifetime = float.MaxValue, Keyed = true, Oriented = true };
         static readonly ParticleDefinition StakeBloodTrail = new ParticleDefinition {
             Address = 0x4f66c0, Page = 91, U = 129, V = 193, Width = 30, Height = 30,
             Frames = 1, FrameRate = 0, Moving = true, GroundKill = true, Gravity = -1,
-            Lifetime = float.MaxValue };
+            Lifetime = float.MaxValue, Keyed = true };
+        static readonly BloodArt StakeArt = new BloodArt(91, 129, 193, 30) { Drop = StakeBlood, Trail = StakeBloodTrail };
 
         // was: 0x5185f4: behaviour-0 spirit emitter and ten blood bursts at limb 11's midpoint.
         public void HexStake(Fighter body, LimbSkeleton skeleton, IGroundHeight ground)
@@ -65,7 +68,7 @@ namespace Soulbringer.Fx
             float height = (ground != null ? ground.GroundHeight(x, y) : 0) + 50;
             for (int i = 0; i < 10; i++) {
                 float dx = Roll(33) - 16, dy = Roll(33) - 16, dz = -(Roll(32) + 64);
-                BloodBurst(x, y, height, dx, dy, dz);
+                BloodBurst(StakeBlood, x, y, height, dx, dy, dz);
             }
         }
 
@@ -81,28 +84,21 @@ namespace Soulbringer.Fx
         }
 
         // was: 0x45ec3c: one clamped parent plus ten scattered children.
-        void BloodBurst(float x, float y, float height, float dx, float dy, float dz)
+        void BloodBurst(ParticleDefinition drop, float x, float y, float height, float dx, float dy, float dz)
         {
-            FxParticle parent = Spawn(StakeBlood, x, y, height);
+            FxParticle parent = FirstDrop(drop, x, y, height, dx, dy, dz);
             if (parent == null) return;
-            parent.Vx = Roll(5) - dx - 2; parent.Vy = Roll(5) - dy - 2; parent.Vz = Roll(5) - dz - 2;
-            float length = (float)Math.Sqrt(parent.Vx * parent.Vx + parent.Vy * parent.Vy + parent.Vz * parent.Vz);
-            if (length > 32) { parent.Vx *= 32 / length; parent.Vy *= 32 / length; parent.Vz *= 32 / length; }
             parent.Size = Roll(15) + 10;
             parent.SourcePoint = 0; // only the parent emits trailing blood
-            for (int i = 0; i < 10; i++) {
-                FxParticle child = Spawn(StakeBlood, x + Roll(65) - 32, y + Roll(65) - 32, height + Roll(65) - 32);
-                if (child == null) return;
-                child.Vx = Roll(9) - 4; child.Vy = Roll(9) - 4; child.Vz = Roll(9) - 4;
-                child.Size = Roll((int)Math.Max(5, parent.Size));
-            }
+            ScatterDrops(parent, LargeBurstDrops);
         }
 
         // was: 0x4f66c0: quarter-speed child appended on each parent update.
         void StakeBloodUpdate(FxParticle parent)
         {
-            if (parent.Definition != StakeBlood || parent.SourcePoint != 0) return;
-            FxParticle child = Spawn(StakeBloodTrail, parent.X, parent.Y, parent.Height);
+            if (parent.SourcePoint != 0 || parent.Definition.Address != DropAddress) return;
+            BloodArt art = MarkingBlood(parent.Definition);
+            FxParticle child = Spawn(art.Trail, parent.X, parent.Y, parent.Height);
             if (child == null) return;
             child.Vx = parent.Vx * 0.25f; child.Vy = parent.Vy * 0.25f; child.Vz = parent.Vz * 0.25f;
             child.Size = Roll((int)Math.Max(5, parent.Size));

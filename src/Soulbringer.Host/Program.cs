@@ -24,8 +24,8 @@ namespace Soulbringer.Host
     // --load N loads save slot N; --menu title|options|pause|save|load|inventory|character|journal|map|combo|credits|licensing|remake-credits|original-credits|game picks the first screen (default title; game with --script);
     // --hud widescreen|classic the HUD mode (docs/mechanics/hud.md). Esc in game opens the in-game menu.
     // --original-bodies turns OB-023 off (docs/original-bug-fixes.md): tert1's and efens's corpses float as in the original.
-    // Options saved by the rebuild (NF-030 retro look) live in options.ini (SB_OPTIONS_FILE; scripted runs ignore the
-    // default file); `--console "retro 16bit"` turns the retro look on for a run.
+    // The options live in options.ini (SB_OPTIONS_FILE; scripted runs ignore the default file). --hud, --always-run and
+    // SB_MUSIC / SB_EFFECTS (volumes 0..10) hold for one run; `--console "retro 16bit"` turns the retro look on.
     public static class Program
     {
         // The level's liquid from the SetLiquid lines of data/script/<level>.s (docs/formats/water.md).
@@ -176,10 +176,10 @@ namespace Soulbringer.Host
                     // Door parts are drawn in their pose by the door, never also as static objects.
                     viewer.Objects = play.BuildStaticObjects(region);
                     play.Hero.Params.SpeedMultiplier = speedMul;
-                    play.Hero.Params.AlwaysRun = alwaysRun;
                     Console.WriteLine("play: {0} start {1} hero ({2:F0},{3:F0},{4:F0}) heading {5:F3}, {6} collision shapes",
                         levelDir, level.StartPointName, play.Hero.X, play.Hero.Y, play.Hero.Z, play.Hero.Heading, play.ShapeCount);
                     Console.WriteLine("play: {0} doors ({1} part meshes)", play.Doors.Doors.Count, play.DoorMeshes.Count);
+                    StartOptions(viewer, script != null, hudMode, alwaysRun);
                     AudioHost.Start(viewer, play, level, objects);
                     // The level scripts (docs/mechanics/scripting.md): eriv's SETUP places the hero and Allis, TempSetup
                     // lights the fires and cues the weather, ErivFerryVig plays the ferry arrival on a new game.
@@ -202,15 +202,6 @@ namespace Soulbringer.Host
                     viewer.StartQuitConfirm = menu == "quit";
                     viewer.StartCreditsPage = menu == "licensing" ? "licensing" : menu == "remake-credits" ? "remake"
                         : menu == "original-credits" ? "original" : null;
-                    viewer.StartHud = hudMode == "classic" ? Soulbringer.Ui.HudMode.Classic : Soulbringer.Ui.HudMode.Widescreen;
-                    // NF-030: the persisted options (retro look) from options.ini in interactive runs; scripted runs keep
-                    // the defaults (screenshots must not depend on the user's file) unless SB_OPTIONS_FILE names one.
-                    bool optionsFile = script == null || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable(Soulbringer.Ui.GameSettingsStore.FileVariable));
-                    if (optionsFile)
-                    {
-                        viewer.OptionsPath = Soulbringer.Ui.GameSettingsStore.DefaultPath();
-                        Soulbringer.Ui.GameSettingsStore.Load(viewer.Settings, viewer.OptionsPath);
-                    }
                     if (consoleLines != null)
                         viewer.ConsoleCommands = new System.Collections.Generic.List<string>(consoleLines);
                     if (script != null)
@@ -239,6 +230,41 @@ namespace Soulbringer.Host
                 }
             }
             return 0;
+        }
+
+        // The saved options, then the start switches, which hold for this run only. Scripted runs keep the defaults
+        // (screenshots must not depend on the user's file) unless SB_OPTIONS_FILE names one.
+        static void StartOptions(TerrainViewer viewer, bool scripted, string hudMode, bool alwaysRun)
+        {
+            Soulbringer.Ui.GameSettings s = viewer.Settings;
+            if (!scripted || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable(Soulbringer.Ui.GameSettingsStore.FileVariable)))
+            {
+                viewer.OptionsPath = Soulbringer.Ui.GameSettingsStore.DefaultPath();
+                Soulbringer.Ui.GameSettingsStore.Load(s, viewer.OptionsPath);
+            }
+            if (hudMode != null)
+            {
+                s.Hud = Soulbringer.Ui.GameSettingsStore.Hud(hudMode, Soulbringer.Ui.HudMode.Widescreen);
+                s.ThisRun.Add("hud");
+            }
+            if (alwaysRun)
+            {
+                s.AlwaysRun = true;
+                s.ThisRun.Add("alwaysrun");
+            }
+            s.Music = StartVolume(s, "music", "SB_MUSIC", s.Music);
+            s.SoundFx = StartVolume(s, "sfx", "SB_EFFECTS", s.SoundFx);
+        }
+
+        // SB_MUSIC / SB_EFFECTS (0..10) as the slider's 0..100.
+        static int StartVolume(Soulbringer.Ui.GameSettings s, string row, string variable, int saved)
+        {
+            string v = Environment.GetEnvironmentVariable(variable);
+            if (string.IsNullOrEmpty(v))
+                return saved;
+            s.ThisRun.Add(row);
+            float volume = float.Parse(v, System.Globalization.CultureInfo.InvariantCulture);
+            return (int)Math.Round(Math.Clamp(volume, 0.0f, 10.0f) * 10.0f);
         }
 
         // After a level exit / --gotomap: Allis stands at the docks again when eriv is entered at its start point;

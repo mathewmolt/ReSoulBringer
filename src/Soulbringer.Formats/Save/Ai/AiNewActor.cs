@@ -40,6 +40,7 @@ namespace Soulbringer.Formats.Save.Ai
         public float Heading;                        // where the person faces: the record's heading, the turn included
         public bool Skeleton;                        // cinfo +0x34 (+0x30 bit 3)
         public uint Flags;                           // the other +0x30 bits: 1 frozen, 4 good, 0x10 cinfo +0x38
+        public bool Runs;                            // +0x44: the way of walking, 3 run, 0 walk (SetWalkType)
         public uint Field8;                          // +0x8: cinfo +0x40, 0 once dead
         public uint WeaponGroup = None, WeaponNumber = None, WeaponClass = None;   // the held item, its stance class
         public uint LastClass = None;                // Fallen: the stance class it had in hand (the reach stays as it was)
@@ -79,7 +80,7 @@ namespace Soulbringer.Formats.Save.Ai
             F32(a, "+0x38", StepOffset * Shape.Scale);
             U32(a, "+0x3c", Field3c);
             U32(a, "+0x40", 0);
-            U32(a, "+0x44", 0);
+            U32(a, "+0x44", Runs ? 3u : 0);
             U32(a, "+0x48", None);
             U32(a, "+0x4c", None);
             U32(a, "+0x50", Pose == AiNewPose.Fallen ? 2u : Pose == AiNewPose.Captured ? 5u : 0);

@@ -136,7 +136,8 @@ namespace Soulbringer.Combat
                     Particles.Lightning(new Vec3(source.X, source.Z, source.Y),
                         new Vec3(e.Target.Mover.X, e.Target.Mover.Y, MagicGroundAt(e.Target.Mover.X, e.Target.Mover.Y) + 100), true);
                     ActionDef banish = SpellDef(0x144);
-                    if (banish != null && ScrollTargetAllowed(banish, e.Target)) ScrollDamage(e.Owner, e.Target, 50, SpellRules.Earth);
+                    if (banish != null && ScrollTargetAllowed(banish, e.Target))
+                        AreaBurst(e.Target, SpellRules.Spirit, 50, e.Owner);   // 0x4f45cc -> 0x5b38f8
                 }
                 e.Remaining -= dt;
                 if (e.Remaining < 0) ScrollBanishEmitters.RemoveAt(i);
@@ -180,19 +181,6 @@ namespace Soulbringer.Combat
             }
         }
 
-        void ScrollDamage(Fighter caster, Fighter target, int amount, int element)
-        {
-            int delta = BypassArmour ? -amount : SpellRules.ElementalDelta(amount, Resistance(target, element), Play.Rand.Next());
-            Vec3 position = NumberPosition(target, 200);
-            if (delta < 0) Damage(target, -delta, caster, position);
-            else
-            {
-                ShowNumber(target, delta, position, false);
-                target.Hp = Math.Min(target.HpMax, target.Hp + delta);
-                if (target.IsHero) Play.World.Hp = target.Hp;
-            }
-        }
-
         // was: fx_pool10k_spawn_lightning_bolt_to_target (0x5bbcfc): ground gets FX/sound,
         // object target additionally receives 250 Air damage (GameObj +0x98).
         void ScrollLightning(Fighter caster, SpellCast cast)
@@ -203,7 +191,8 @@ namespace Soulbringer.Combat
             Vec3 source = SpellSource(caster, 33);
             Particles.Lightning(new Vec3(source.X, source.Z, source.Y), new Vec3(x, y, MagicGroundAt(x, y) + 100));
             Play.Sounds.Add(new Soulbringer.Play.SoundRequest { Index = 0x12, X = x, Y = y });
-            if (cast.Target != null && cast.Target.Alive()) ScrollDamage(caster, cast.Target, 250, SpellRules.Air);
+            if (cast.Target != null && cast.Target.Alive())
+                AreaBurst(cast.Target, SpellRules.Air, 250, caster);   // 0x45a438
         }
 
         // was: 0x57e184: named corpses set story flags even though they do not stop the missile.
@@ -256,7 +245,7 @@ namespace Soulbringer.Combat
             double distance = Math.Sqrt(dx * dx + dy * dy);
             if (distance >= 512) return;
             int amount = (int)((512 - Math.Max(0, distance - (p.ExplosionSize > 0 ? p.ExplosionSize : 40) - 256)) * (1.0 / 512) * 100);
-            ScrollDamage(p.Owner, target, amount, SpellRules.Fire);
+            AreaBurst(target, SpellRules.Fire, amount, p.Owner);   // 0x480ce8
         }
     }
 }

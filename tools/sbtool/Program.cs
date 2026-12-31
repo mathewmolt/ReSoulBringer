@@ -267,7 +267,7 @@ namespace Soulbringer.Tools
             bool originalPropHeights = false;
             bool noWater = false;
             int spellFx = 0, rangedFx = 0;
-            string fxStage = "cast", scriptFx = null;
+            string fxStage = "cast", scriptFx = null, meleeFx = null;
             string camName = null;
             float[] eye = null;
             float[] at = null;
@@ -281,6 +281,13 @@ namespace Soulbringer.Tools
                 else if (a == "--fx-stage") fxStage = args[++i];
                 else if (a == "--fx-ticks") SpellFxShot.ReleaseTicks = int.Parse(args[++i], CultureInfo.InvariantCulture);
                 else if (a == "--ranged-fx") rangedFx = int.Parse(args[++i], CultureInfo.InvariantCulture);
+                else if (a == "--ranged-ticks") RangedFxShot.SettleTicks = int.Parse(args[++i], CultureInfo.InvariantCulture);
+                else if (a == "--ranged-back") RangedFxShot.Back = ParseFloat(args[++i]);
+                else if (a == "--melee-fx") meleeFx = args[++i];
+                else if (a == "--melee-ticks") MeleeFxShot.Ticks = int.Parse(args[++i], CultureInfo.InvariantCulture);
+                else if (a == "--victim") MeleeFxShot.Victim = RangedFxShot.Victim = args[++i];
+                else if (a == "--melee-share") MeleeFxShot.Share = int.Parse(args[++i], CultureInfo.InvariantCulture);
+                else if (a == "--blood") MeleeFxShot.Blood = int.Parse(args[++i], CultureInfo.InvariantCulture);
                 else if (a == "--showcoll") showCollision = true;
                 else if (a == "--top") top = true;
                 else if (a == "--yaw") yaw = ParseFloat(args[++i]);
@@ -350,6 +357,7 @@ namespace Soulbringer.Tools
                 if (scriptFx != null) SpellFxShot.ConfigureFire(viewer, fs, level, x, y, scriptFx);
                 if (spellFx != 0) SpellFxShot.Configure(viewer, fs, level, x, y, spellFx, fxStage);
                 if (rangedFx != 0) RangedFxShot.Configure(viewer, fs, level, x, y, rangedFx, fxStage);
+                if (meleeFx != null) MeleeFxShot.Configure(viewer, fs, level, x, y, meleeFx, fxStage);
                 viewer.ShotPath = output;
                 viewer.Objects = objectMesh;
                 if (!noWater)

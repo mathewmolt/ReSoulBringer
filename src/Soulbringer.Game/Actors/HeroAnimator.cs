@@ -67,6 +67,10 @@ namespace Soulbringer.Actors
         public const float GlanceLimit = 0.5235433f;      // 0x1007dedc / 0x1007ded8, 30 degrees to either side
         public const float GlanceTolerance = 0.26177165f;
         public const float GlanceReturnRate = 1.7156112f; // 1000 * 0.142 * 0.0120817689 (ai 0x10053570)
+        // A blow's push: the upper body's shift (x, height, y; units) off its place, of the points that Glance turns. It
+        // halves every second of game time. Humanoids only.
+        // was: ai actor +0xfc (set) and +0x100..+0x108; ai_obj_update_frame_sweep_hit (ai 0x10002490) sets it
+        public Vec3 Push;
         MoveState state = MoveState.Idle;
         bool running;
         int parity;                           // 0: next step is walkr, 1: <flip>walkr
@@ -123,6 +127,7 @@ namespace Soulbringer.Actors
             RootFixedHeading = false;
             RootHeading = RootOffsetX = RootOffsetY = 0;
             Glance = 0;
+            Push = new Vec3();
             glanceSteered = false;
             Stance = "norm";
             state = MoveState.Idle;
@@ -244,6 +249,7 @@ namespace Soulbringer.Actors
             HitThisTick = false;
             ActionDone = false;
             StraightenGlance(dt);
+            FadePush(dt);
             if (Library.IsSpider && Action == null)
             {
                 bool moving = mover.State == MoveState.Walk || mover.State == MoveState.Run;
@@ -443,6 +449,13 @@ namespace Soulbringer.Actors
             glanceSteered = false;
         }
 
+        // was: misc_vec3_div_by_pow_and_update (ai 0x10002660), base 2 (0x1007c488)
+        void FadePush(float dt)
+        {
+            float left = (float)Math.Pow(2, -dt);
+            Push = new Vec3(Push.X * left, Push.Y * left, Push.Z * left);
+        }
+
         // Points 0..3 head and neck, 5..10 shoulders and arms, 21..24 their twist references, 29..34 held weapons.
         static bool GlancePoint(int i)
         {
@@ -466,11 +479,18 @@ namespace Soulbringer.Actors
             {
                 float px = local[i * 3], py = local[i * 3 + 1], pz = local[i * 3 + 2];
                 // forward = (sin h, cos h), right (+z) = (-cos h, sin h)
-                bool turned = glance != 0 && GlancePoint(i);
+                bool upper = Library.IsHumanoid && GlancePoint(i);
+                bool turned = glance != 0 && upper;
                 float ps = turned ? glanceS : s, pc = turned ? glanceC : c;
                 float wx = x + px * ps - pz * pc;
                 float wy = y + px * pc + pz * ps;
                 float wz = baseZ + py - drop;
+                if (upper)
+                {
+                    wx += Push.X;
+                    wy += Push.Z;
+                    wz += Push.Y;
+                }
                 if (ground != null && Library.IsHumanoid)
                     wz += GroundFit.Lift(TransitionBlend.PointClass(i), ground.GroundHeight(wx, wy), baseZ, 1.0f);
                 World[i] = new Vec3(wx, wz, wy);

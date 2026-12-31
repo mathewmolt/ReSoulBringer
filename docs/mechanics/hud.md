@@ -68,8 +68,16 @@ side `UiOverlay` / `UiRenderer`). Graphics, fonts and coordinates: docs/formats/
   goes to the title screen. Esc in it resumes the game (the original's Space; its Esc test there is dead code in
   practice). Shots: `build/shots/gamemenu/game_menu.png`, `game_menu_quit_confirm.png`.
 - **Options:** the original's eight settings plus HUD mode, fullscreen and Retro look (NF-030, [retro-look.md](retro-look.md)). Always Run -> `MoveParams.AlwaysRun`,
-  Music / Sound FX -> `AudioSettings` (0..100 -> 0..10), fullscreen toggles. Tool tips, blood, text delay,
-  effects and speech are stored but have no effect yet. Not saved to disk yet.
+  Music / Sound FX -> `AudioSettings` (0..100 -> 0..10, also for the music that is playing), fullscreen toggles.
+  Effects has no effect in the original either: 0x6b80f0 is only used by the options screen itself (searched in the
+  program file, 2026-12-30).
+- **Kept between starts:** every row, in `options.ini` (`GameSettingsStore`; `blood`, `effects`, `tool_tips`, `text_delay`,
+  `always_run`, `music`, `sound_fx`, `speech`, `hud`, `fullscreen`, `retro_*`, `menu_music`), written at every change and by F11
+  and F4. The original reads `soul.opt` when the title and the options screen open (0x631b80) and writes it when the options
+  screen closes (0x637d40). Its text delay is read from the row's index 0x6b8118, which only the options screen sets from the
+  file, so there a saved text delay counts again only once that screen was opened; the rebuild uses it from the start.
+  `--hud`, `--always-run`, `SB_MUSIC` and `SB_EFFECTS` hold for one run and are not written.
+  F11 works in the menus and in the game, Alt+Enter only in the game (Enter would pick the menu's row).
 - **HUD:** the original frame and art at the original positions; the bars ease as the original. Hero hp/mana
   do not exist yet: `HudVitals` holds full placeholder values and the bars say "PLACEHOLDER". The action column
   shows "COMBO" and "-" (the original's empty labels). The item selector (selected item, list buttons, action
@@ -93,6 +101,8 @@ side `UiOverlay` / `UiRenderer`). Graphics, fonts and coordinates: docs/formats/
     Fillers are HUD for hit testing (`Hud.OnFrame`: x >= 536 or y >= 420, however far off the frame), so world
     clicks never go through them; the world viewport is the whole window.
   - *Classic*: the original 640x480 frame, pillarboxed (black sides; letterboxed below 4:3), no fillers, the 3D view only inside its 536x420 window.
+    While the frame is hidden for a scene (`Widescreen TRUE`) the view is the whole 640x480 width between the bars, as in the
+    original (0x4dc540, 0x4224e0). Until 2026-12-30 it kept the 536x420 window, with black to the right and below.
   - Menus are always the 640x480 space centred and pillarboxed (their art is a full 4:3 picture).
 - **Fonts:** the original bitmap fonts at 1 texel = 1 virtual pixel (magc for menus, hbut for option labels,
   5pxy for HUD labels), point sampled; art is linearly filtered like the original's D3D stretch.
